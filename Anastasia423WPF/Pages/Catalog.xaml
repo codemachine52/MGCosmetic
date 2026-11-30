@@ -19,9 +19,9 @@
         <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}" Padding="15" Margin="20,20,20,10" CornerRadius="10">
             <WrapPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBox x:Name="SearchBox" Width="200" Height="32" Margin="5" VerticalContentAlignment="Center" TextChanged="Filter_Changed" ToolTip="Поиск по названию"/>
-                <ComboBox x:Name="TypeCombo" Width="180" Height="32" Margin="5" DisplayMemberPath="Name" SelectionChanged="Filter_Changed"/>
-                <ComboBox x:Name="ManufCombo" Width="180" Height="32" Margin="5" DisplayMemberPath="Name" SelectionChanged="Filter_Changed"/>
-                <ComboBox x:Name="SortCombo" Width="180" Height="32" Margin="5" SelectionChanged="Filter_Changed"/>
+                <ComboBox x:Name="TypeCombo" Width="180" Height="32" Margin="5" DisplayMemberPath="Name" SelectionChanged="Filter_Changed" Visibility="Collapsed"/>
+                <ComboBox x:Name="ManufCombo" Width="180" Height="32" Margin="5" DisplayMemberPath="Name" SelectionChanged="Filter_Changed" Visibility="Collapsed"/>
+                <ComboBox x:Name="SortCombo" Width="180" Height="32" Margin="5" SelectionChanged="Filter_Changed" Visibility="Collapsed"/>
                 <Button x:Name="CartBtn" Style="{StaticResource PrimaryButtonStyle}" Content="🛒 Корзина" Width="115" Height="32" Margin="10,5,5,5" Visibility="Collapsed" Click="CartBtn_Click"/>
                 <Button x:Name="AuthUser" Style="{StaticResource NeutralButtonStyle}" Width="40" Height="32" FontSize="16" Padding="0" Margin="5" ToolTip="Войти" Click="AuthUser_Click">👤</Button>
                 <Button x:Name="AdminPanelBtn" Style="{StaticResource ThemedButton}" Content="Управление" Width="130" Height="32" Margin="5" Visibility="Collapsed" Click="AdminPanelBtn_Click"/>

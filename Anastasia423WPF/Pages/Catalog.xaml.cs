@@ -24,14 +24,17 @@ namespace Anastasia423WPF.Pages
         {
             user = us;
             this.DataContext = user;
-
+            TypeCombo.Visibility = Visibility.Visible;
+            SortCombo.Visibility = Visibility.Visible;
+            ManufCombo.Visibility = Visibility.Visible;
             if (user != null)
             {
-                AuthUser.ToolTip = $"Профиль ({user.FIO})";
-
-                if (ShoppingCart.CurrentUserId != user.ID)
-                {
-                    ShoppingCart.LoadForUser(user.ID);
+                AuthUser.ToolTip = $"Профиль ({user.FIO})";
+
+                if (ShoppingCart.CurrentUserId != user.ID)
+
+                {
+                    ShoppingCart.LoadForUser(user.ID);
                 }
 
                 if (user.RoleID == 1)
