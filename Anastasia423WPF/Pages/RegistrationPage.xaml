@@ -9,7 +9,6 @@
 
     <Grid Background="{DynamicResource RegistrationBackgroundBrush}">
 
-        <Button x:Name="Back" Style="{StaticResource AccentButtonStyle}" Width="110" Height="38" FontSize="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="30,0,0,30" Click="Back_Click">Назад</Button>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="270" Margin="0,20">
@@ -38,5 +37,6 @@
                 <Button x:Name="RegistrUser" Style="{StaticResource PrimaryButtonStyle}" Height="40" FontSize="18" Margin="0,12,0,0" Click="RegistrUser_Click">Зарегистрироваться</Button>
             </StackPanel>
         </ScrollViewer>
+        <Button x:Name="Back" Style="{StaticResource AccentButtonStyle}" Width="110" Height="38" FontSize="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="30,0,0,30" Click="Back_Click">Назад</Button>
     </Grid>
 </Page>
