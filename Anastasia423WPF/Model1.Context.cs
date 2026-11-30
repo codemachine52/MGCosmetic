@@ -13,10 +13,10 @@ namespace Anastasia423WPF
     using System.Data.Entity;
     using System.Data.Entity.Infrastructure;
     
-    public partial class MG_CosmEntities : DbContext
+    public partial class MG_CosmeticEntities : DbContext
     {
-        public MG_CosmEntities()
-            : base("name=MG_CosmEntities")
+        public MG_CosmeticEntities()
+            : base("name=MG_CosmeticEntities")
         {
         }
     
@@ -36,7 +36,6 @@ namespace Anastasia423WPF
         public virtual DbSet<Supplier> Supplier { get; set; }
         public virtual DbSet<SupplyOrder> SupplyOrder { get; set; }
         public virtual DbSet<SupplyOrder_Product> SupplyOrder_Product { get; set; }
-        public virtual DbSet<sysdiagrams> sysdiagrams { get; set; }
         public virtual DbSet<Type> Type { get; set; }
         public virtual DbSet<User> User { get; set; }
     }

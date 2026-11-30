@@ -26,7 +26,7 @@ namespace Anastasia423WPF.Pages
 
         private void LoadData()
         {
-            if (_currentUser.RoleID == 1 || (_currentUser.RoleID == 3 || _currentUser.RoleID == 4))
+            if (_currentUser.RoleID == 1)
             {
                 OrderHistoryText.Visibility = Visibility.Visible;
                 OrdersList.Visibility = Visibility.Visible;
@@ -44,14 +44,18 @@ namespace Anastasia423WPF.Pages
                     .OrderByDescending(a => a.AppointmentDate)
                     .ToList();
             }
-            if (_currentUser.RoleID == 2) 
-                {
+            if (_currentUser.RoleID == 2)
+            {
                 HistoryAppointmentText.Visibility = Visibility.Visible;
                 HistoryAppointmentList.Visibility = Visibility.Visible;
                 ButtonBack.Content = "Вернуться к записям";
                 //история выполненных услуг мастера
                 HistoryAppointmentList.ItemsSource = Core.Context.Apointment.Where(a => a.MasterID == _currentUser.ID && a.Status.Equals("Выполнено")).ToList();
-                }
+            }
+            if(_currentUser.RoleID == 3 || _currentUser.RoleID == 4)
+            {
+                ButtonBack.Content = "Вернуться к работе";
+            }
         }
 
         private void OrdersList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -88,6 +92,14 @@ namespace Anastasia423WPF.Pages
             if (_currentUser.RoleID == 2)
             {
                 NavigationService.Navigate(new MasterCabinetPage(_currentUser));
+            }
+            if (_currentUser.RoleID == 3)
+            {
+                NavigationService.Navigate(new ManagerPage(_currentUser));
+            }
+            if (_currentUser.RoleID == 4)
+            {
+                NavigationService.Navigate(new AdminPage(_currentUser));
             }
         }
     }

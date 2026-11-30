@@ -191,6 +191,9 @@ namespace Anastasia423WPF.Pages
             NavigationService.Navigate(new AuthPage(_currentUser));
         }
 
-        
+        private void ManagerProfilBut_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService.Navigate(new ProfilePage(_currentUser));
+        }
     }
 }

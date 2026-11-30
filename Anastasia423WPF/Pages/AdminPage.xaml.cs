@@ -23,6 +23,7 @@ namespace Anastasia423WPF.Pages
                 UsersTab.Visibility = Visibility.Collapsed;
                 DeleteManufacturerBtn.Visibility = Visibility.Collapsed;
                 DeleteTypeBtn.Visibility = Visibility.Collapsed;
+                DeleteProductBut.Visibility = Visibility.Collapsed;
             }
 
             LoadData();
@@ -241,6 +242,11 @@ namespace Anastasia423WPF.Pages
         {
             if (!ConfirmationHelper.ConfirmBack(Window.GetWindow(this))) return;
             NavigationService.GoBack();
+        }
+
+        private void AdminProfileBut_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService.Navigate(new ProfilePage(_currentUser));
         }
     }
 }
