@@ -8,64 +8,47 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="100"/>
+            <RowDefinition Height="90"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Ваша корзина" FontSize="28" FontWeight="Bold" 
-                   HorizontalAlignment="Center" Margin="20" Foreground="{DynamicResource PrimaryTextBrush}"/>
+        <TextBlock Grid.Row="0" Text="Ваша корзина" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" Margin="20" Foreground="{DynamicResource PrimaryTextBrush}"/>
 
-        <ListView x:Name="CartList" Grid.Row="1" Margin="20,0" Background="{DynamicResource PanelBackgroundBrush}" 
-                  BorderThickness="0" HorizontalContentAlignment="Stretch">
+        <ListView x:Name="CartList" Grid.Row="1" Margin="20,0" Background="{DynamicResource PanelBackgroundBrush}" BorderThickness="0" HorizontalContentAlignment="Stretch">
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="{DynamicResource ItemBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="5" Padding="10">
+                    <Border Background="{DynamicResource ItemBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="4" Padding="10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="80"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-
-                            <Image Source="{Binding Image}" Height="60" Stretch="Uniform"/>
-
+                            <Image Source="{Binding DisplayImage}" Height="60" Stretch="Uniform"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="15,0">
                                 <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Price, StringFormat={}{0:N0} ₽}" Foreground="{DynamicResource AccentTextBrush}" FontSize="14"/>
+                                <TextBlock Text="{Binding PriceWithDiscount, StringFormat={}{0:N0} ₽}" Foreground="{DynamicResource AccentTextBrush}" FontSize="14"/>
                             </StackPanel>
-
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="-" Width="30" Height="30" Click="MinusBtn_Click" 
-                                        Background="{DynamicResource AccentButtonBrush}" Foreground="White" FontWeight="Bold"/>
+                                <Button Style="{StaticResource AccentButtonStyle}" Content="-" Width="32" Height="32" Padding="0" FontSize="16" FontWeight="Bold" Click="MinusBtn_Click"/>
+                                <TextBlock Text="{Binding CountProd}" FontSize="18" Width="40" TextAlignment="Center" VerticalAlignment="Center"/>
 
-                                <TextBlock Text="{Binding CountProd}" FontSize="18" Width="40" 
-                                           TextAlignment="Center" VerticalAlignment="Center"/>
-
-                                <Button Content="+" Width="30" Height="30" Click="PlusBtn_Click" 
-                                        Background="{DynamicResource PrimaryButtonBrush}" Foreground="White" FontWeight="Bold"/>
-
-                                <Button Content="🗑 Удалить" Margin="20,0,0,0" Padding="10,0" Height="30" 
-                                        Background="Transparent" BorderBrush="Red" Foreground="Red" 
-                                        Click="RemoveBtn_Click"/>
+                                <Button Style="{StaticResource PrimaryButtonStyle}" Content="+" Width="32" Height="32" Padding="0" FontSize="16" FontWeight="Bold" Click="PlusBtn_Click"/>
+                                <Button Style="{StaticResource DangerButtonStyle}" Content="Удалить" Margin="16,0,0,0" Padding="12,0" Height="32" Click="RemoveBtn_Click"/>
                             </StackPanel>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-
-        <Border Grid.Row="2" Background="{DynamicResource PanelBackgroundBrush}" Margin="20,10">
+        <Border Grid.Row="2" Background="{DynamicResource PanelBackgroundBrush}" Margin="20,10" CornerRadius="8">
             <Grid>
-                <Button Style="{StaticResource ThemedButton}" Content="Назад" HorizontalAlignment="Left" Width="120" Height="40" 
-                        Margin="20,0" Click="Back_Click"/>
+                <Button Style="{StaticResource ThemedButton}" Content="Назад" HorizontalAlignment="Left" Width="120" Height="40" Margin="20,0" Click="Back_Click"/>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="20,0">
                     <TextBlock Text="Итого: " FontSize="22" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TotalSumText" Text="0 ₽" FontSize="26" FontWeight="Bold" 
-                               Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" Margin="10,0,30,0"/>
+                    <TextBlock x:Name="TotalSumText" Text="0 ₽" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" Margin="10,0,25,0"/>
 
-                    <Button x:Name="OrderBtn" Content="ОФОРМИТЬ ЗАКАЗ" Width="200" Height="50" 
-                            Background="{DynamicResource PrimaryButtonBrush}" Foreground="White" FontWeight="Bold" FontSize="16" 
-                            Click="Order_Click"/>
+                    <Button x:Name="OrderBtn" Style="{StaticResource PrimaryButtonStyle}" Content="ОФОРМИТЬ ЗАКАЗ" Width="190" Height="46" FontSize="15" Click="Order_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Input;
 using Anastasia423WPF.Model;
 
 namespace Anastasia423WPF.Windows
@@ -13,9 +14,13 @@ namespace Anastasia423WPF.Windows
             InitializeComponent();
             CurrentProduct = product;
             CurrentUser = user;
-
-            // Устанавливаем данные для привязки в XAML
             this.DataContext = CurrentProduct;
+
+            MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.ButtonState == MouseButtonState.Pressed)
+                    DragMove();
+            };
         }
 
         private void CloseBtn_Click(object sender, RoutedEventArgs e)
@@ -31,7 +36,13 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
-            if (!ShoppingCart.Add(CurrentProduct))
+            if (CurrentUser.RoleID != 1)
+            {
+                MessageBox.Show("Оформление покупок через корзину доступно только клиентам.", "Информация");
+                return;
+            }
+
+            if (!ShoppingCart.Add(CurrentProduct, CurrentUser.ID))
             {
                 MessageBox.Show($"Товара недостаточно на складе. В наличии: {CurrentProduct.Quantity} шт.");
                 return;

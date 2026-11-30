@@ -10,29 +10,40 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock x:Name="OrderNumberTxt" FontSize="18" FontWeight="Bold" Margin="0,0,0,5"/>
+            <TextBlock x:Name="OrderNumberTxt" FontSize="18" FontWeight="Bold" Margin="0,0,0,5" Foreground="{DynamicResource HeadingTextBrush}"/>
             <TextBlock x:Name="OrderDateTxt" Foreground="{DynamicResource MutedTextBrush}"/>
-            <TextBlock x:Name="TotalPriceTxt" Foreground="{DynamicResource MutedTextBrush}"/>
+            <TextBlock x:Name="TotalPriceTxt" Foreground="{DynamicResource SecondaryTextBrush}" FontWeight="SemiBold" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <ListView x:Name="OrderItemsList" Grid.Row="1">
+        <ListView x:Name="OrderItemsList" Grid.Row="1"
+                  Background="{DynamicResource ListBackgroundBrush}"
+                  BorderBrush="{DynamicResource SubtleBorderBrush}"
+                  HorizontalContentAlignment="Stretch"
+                  Padding="4">
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="5" TextElement.Foreground="{DynamicResource TextBrush}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Product.Name}" TextWrapping="Wrap"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                            <TextBlock Text="{Binding CountProd, StringFormat={}{0} шт.}" Margin="0,0,10,0"/>
-                            <TextBlock Text="{Binding Product.PriceWithDiscount, StringFormat={}{0:N0} ₽}" FontWeight="Bold"/>
-                        </StackPanel>
-                    </Grid>
+                    <Border Background="{DynamicResource ItemBackgroundBrush}"
+                            BorderBrush="{DynamicResource SubtleBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="10,8"
+                            Margin="2,3">
+                        <Grid TextElement.Foreground="{DynamicResource TextBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Product.Name}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CountProd, StringFormat={}{0} шт.}" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,12,0"/>
+                                <TextBlock Text="{Binding Product.PriceWithDiscount, StringFormat={}{0:N0} ₽}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
 
-        <Button Style="{StaticResource ThemedButton}" Content="Закрыть" Grid.Row="2" Margin="0,15,0,0" Height="30" Click="Close_Click"/>
+        <Button Style="{StaticResource ThemedButton}" Content="Закрыть" Grid.Row="2" Margin="0,15,0,0" Height="34" Click="Close_Click"/>
     </Grid>
 </Window>

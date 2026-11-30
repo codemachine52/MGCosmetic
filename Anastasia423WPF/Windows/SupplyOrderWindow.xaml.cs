@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Windows;
 
@@ -84,15 +85,15 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
+            SupplyOrder order = new SupplyOrder
+            {
+                SupplierID = supplier.ID,
+                OrderDate = DateTime.Now,
+                Status = "Оформлен"
+            };
+
             try
             {
-                SupplyOrder order = new SupplyOrder
-                {
-                    SupplierID = supplier.ID,
-                    OrderDate = DateTime.Now,
-                    Status = "Оформлен"
-                };
-
                 foreach (var line in _lines)
                 {
                     order.SupplyOrder_Product.Add(new SupplyOrder_Product
@@ -110,13 +111,14 @@ namespace Anastasia423WPF.Windows
             }
             catch (Exception ex)
             {
+                Core.Context.Entry(order).State = EntityState.Detached;
                 MessageBox.Show("Ошибка сохранения: " + ex.Message);
             }
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
-            this.Close();
+            DialogResult = false;
         }
     }
 }

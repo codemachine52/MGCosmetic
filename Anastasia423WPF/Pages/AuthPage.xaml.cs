@@ -1,19 +1,9 @@
 ﻿using Anastasia423WPF.Windows;
 using Anastasia423WPF.Model;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace Anastasia423WPF.Pages
 {
@@ -23,6 +13,7 @@ namespace Anastasia423WPF.Pages
     public partial class AuthPage : Page
     {
         public User user { get; set; }
+
         public AuthPage()
         {
             InitializeComponent();
@@ -33,7 +24,7 @@ namespace Anastasia423WPF.Pages
             if (us != null)
             {
                 user = us;
-                LoginText.Text += user.Login;
+                LoginText.Text = user.Login;
             }
         }
 
@@ -49,45 +40,56 @@ namespace Anastasia423WPF.Pages
 
         private void Enter_Click(object sender, RoutedEventArgs e)
         {
+            string login = LoginText.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(login))
+            {
+                MessageBox.Show("Введите логин!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             // После 3 неверных паролей подряд вход возможен только после прохождения капчи
-            if (LoginAttemptTracker.IsCaptchaRequired(LoginText.Text) && !PassCaptcha())
+            if (LoginAttemptTracker.IsCaptchaRequired(login) && !PassCaptcha(login))
             {
                 return;
             }
 
-            if(AuthUser(LoginText.Text, PassText.Password))
+            if (AuthUser(login, PassText.Password))
             {
-                LoginAttemptTracker.Reset(LoginText.Text);
+                LoginAttemptTracker.Reset(login);
 
                 if (user.Status == "Freeze")
                 {
-                    MessageBox.Show("Ваш аккаунт заблокирован администратором.", "Ошибка доступа");
-                    return; // Прерываем вход
+                    MessageBox.Show("Ваш аккаунт заблокирован администратором.", "Ошибка доступа", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
                 }
-                // Если статус норм, пускаем дальше...
+
+                ShoppingCart.LoadForUser(user.ID);
+
                 MessageBox.Show("Успешный вход!", "Успешный вход", MessageBoxButton.OK, MessageBoxImage.Information);
                 if (user.RoleID == 2) // Мастер
                 {
                     NavigationService.Navigate(new MasterCabinetPage(user));
                 }
-                else if (user.RoleID == 4)
+                else if (user.RoleID == 4) // Администратор
                 {
                     NavigationService.Navigate(new AdminPage(user));
-                }// manager
-                else if (user.RoleID == 3) NavigationService.Navigate(new ManagerPage(user));
-                else
+                }
+                else if (user.RoleID == 3) // Менеджер
+                {
+                    NavigationService.Navigate(new ManagerPage(user));
+                }
+                else // Клиент
                 {
                     NavigationService.Navigate(new MainHubPage(user));
                 }
             }
             else
             {
-                MessageBox.Show("Авторизация не удалась! Проверьте праваильность логина и пароя!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
-
                 // Третья неверная попытка подряд — сразу показываем капчу
-                if (LoginAttemptTracker.IsCaptchaRequired(LoginText.Text))
+                if (LoginAttemptTracker.IsCaptchaRequired(login))
                 {
-                    PassCaptcha();
+                    PassCaptcha(login);
                 }
             }
         }
@@ -96,13 +98,13 @@ namespace Anastasia423WPF.Pages
         /// Показывает окно с примером. Возвращает true, если пример решён верно
         /// (счётчик неудачных попыток при этом сбрасывается).
         /// </summary>
-        private bool PassCaptcha()
+        private bool PassCaptcha(string login)
         {
             var captcha = new CaptchaWindow { Owner = Window.GetWindow(this) };
 
             if (captcha.ShowDialog() == true)
             {
-                LoginAttemptTracker.Reset(LoginText.Text);
+                LoginAttemptTracker.Reset(login);
                 return true;
             }
 
@@ -111,44 +113,35 @@ namespace Anastasia423WPF.Pages
 
         public bool AuthUser(string login, string password)
         {
-            var UsInDB = Core.Context.User.Where(u => u.Login == login).FirstOrDefault();
-            if (UsInDB != null)
+            var usInDB = Core.Context.User.FirstOrDefault(u => u.Login == login);
+            if (usInDB == null)
             {
-                if (!string.IsNullOrEmpty(password))
-                {
-                    if (PasswordHelper.VerifyPassword(password, UsInDB.Password))
-                    {
-                        user = UsInDB;
-                        return true;
-                    }
-                    else
-                    {
-                        // Неверный пароль — запоминаем попытку (после 3-й понадобится капча)
-                        LoginAttemptTracker.RegisterFailure(login);
-                        MessageBox.Show("Введен неверный пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
-                        return false;
-                    }
-                }
-                else
-                {
-                    MessageBox.Show("Введен неверный пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return false;
-                }
-            }
-            else
-            {
-                MessageBox.Show("Ошибка! Пользователь не найден в базе данных!", "Не найден в базе данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Пользователь с таким логином не найден!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
+
+            if (string.IsNullOrEmpty(password))
+            {
+                MessageBox.Show("Введите пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (PasswordHelper.VerifyPassword(password, usInDB.Password))
+            {
+                user = usInDB;
+                return true;
+            }
+
+            // Неверный пароль — запоминаем попытку (после 3-й понадобится капча)
+            LoginAttemptTracker.RegisterFailure(login);
+            MessageBox.Show("Введён неверный пароль! Проверьте правильность логина и пароля.", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
         }
 
         private void Forgot_Click(object sender, RoutedEventArgs e)
         {
-            var forg = new ForgotPasswordWindow();
-            if(forg.ShowDialog() == true)
-            {
-                user.Password = PasswordHelper.HashPassword(forg.NewPasswordText.Password);
-            }
+            var forg = new ForgotPasswordWindow { Owner = Window.GetWindow(this) };
+            forg.ShowDialog();
         }
     }
 }

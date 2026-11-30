@@ -4,43 +4,48 @@
       Title="Рабочее место мастера">
 
     <Grid Background="{DynamicResource MasterBackgroundBrush}">
-        <StackPanel Margin="20">
-            <Button x:Name="MasterProfilBut" HorizontalAlignment="Right" Margin="50,0,0,0" Content="Профиль" Background="DarkRed" Foreground="White" Click="MasterProfilBut_Click"></Button>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-            <TextBlock Text="МОЙ ГРАФИК РАБОТЫ" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
+        <StackPanel Grid.Row="0" Margin="20,15,20,10">
+            <Button x:Name="MasterProfilBut" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Right" Height="32" Padding="14,4" Content="Профиль" Click="MasterProfilBut_Click"/>
+
+            <TextBlock Text="МОЙ ГРАФИК РАБОТЫ" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource HeadingTextBrush}" HorizontalAlignment="Center" Margin="0,5,0,12"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <TextBlock Text="Тип услуги: " VerticalAlignment="Center" FontSize="14"/>
-                <ComboBox x:Name="ServiceTypeCombo" Width="250" Height="30" 
+                <ComboBox x:Name="ServiceTypeCombo" Width="250" Height="32"
                           DisplayMemberPath="Name" SelectionChanged="ServiceTypeCombo_SelectionChanged"/>
-                <Button Style="{StaticResource ThemedButton}" Content="Все" Margin="10,0,0,0" Width="60" Click="ResetFilter_Click"/>
+                <Button Style="{StaticResource ThemedButton}" Content="Все" Margin="10,0,0,0" Width="70" Height="32" Click="ResetFilter_Click"/>
             </StackPanel>
-
-            <ListView x:Name="MasterAptList" Margin="0,10" Background="Transparent" BorderThickness="0">
-                <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <Border Background="{DynamicResource ItemBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="8" Margin="0,5" Padding="15" BorderBrush="{DynamicResource ItemBorderBrush}" BorderThickness="1">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <StackPanel Grid.Column="0" Margin="0,0,20,0">
-                                    <TextBlock Text="{Binding Service.Name}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource GreenTextBrush}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding AppointmentDate, StringFormat='Время приема: {0:dd.MM HH:mm}'}" FontSize="14" Margin="0,5"/>
-                                    <TextBlock Text="{Binding User.FIO, StringFormat='Клиент: {0}'}" FontSize="13" Foreground="{DynamicResource MutedTextBrush}"/>
-                                </StackPanel>
-
-                                <Button Grid.Column="1" Content="ВЫПОЛНЕНО" VerticalAlignment="Center"
-                                        Padding="15,8" Background="{DynamicResource PrimaryButtonBrush}" Foreground="White" FontWeight="Bold"
-                                        Click="Done_Click"/>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
         </StackPanel>
-        <Button x:Name="ExitButton" Content="Выйти" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30" FontSize="18" Width="100"
-        Background="DarkRed" Foreground="Wheat" Click="ExitButton_Click"/>
+
+        <ListView x:Name="MasterAptList" Grid.Row="1" Margin="20,5" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{DynamicResource ItemBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="8" Margin="0,4" Padding="15" BorderBrush="{DynamicResource ItemBorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                                <TextBlock Text="{Binding Service.Name}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource GreenTextBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding AppointmentDate, StringFormat='Время приема: {0:dd.MM HH:mm}'}" FontSize="14" Margin="0,5"/>
+                                <TextBlock Text="{Binding User.FIO, StringFormat='Клиент: {0}'}" FontSize="13" Foreground="{DynamicResource MutedTextBrush}"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButtonStyle}" Content="ВЫПОЛНЕНО" VerticalAlignment="Center"
+                                    Padding="16,8" Click="Done_Click"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Button x:Name="ExitButton" Style="{StaticResource DangerButtonStyle}" Grid.Row="2" Content="Выйти" HorizontalAlignment="Left" Margin="20,10,20,20" FontSize="16" Width="115" Height="36" Click="ExitButton_Click"/>
     </Grid>
 </Page>

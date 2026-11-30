@@ -1,11 +1,9 @@
-﻿using System;
-using Anastasia423WPF.Model;
-using System.Linq;
+﻿using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Anastasia423WPF.Model;
 using Anastasia423WPF.Windows;
-using System.Data.Entity;
 
 namespace Anastasia423WPF.Pages
 {
@@ -17,8 +15,6 @@ namespace Anastasia423WPF.Pages
         {
             InitializeComponent();
             _currentUser = user;
-
-            // Привязываем данные пользователя к шапке (для FIO, RoleName и т.д.)
             DataContext = _currentUser;
 
             LoadData();
@@ -30,15 +26,14 @@ namespace Anastasia423WPF.Pages
             {
                 OrderHistoryText.Visibility = Visibility.Visible;
                 OrdersList.Visibility = Visibility.Visible;
-                AppointmentText.Visibility = Visibility.Visible;    
+                AppointmentText.Visibility = Visibility.Visible;
                 AppointmentsList.Visibility = Visibility.Visible;
-                // История заказов товаров
+
                 OrdersList.ItemsSource = Core.Context.Order
                     .Where(o => o.ClientID == _currentUser.ID)
                     .OrderByDescending(o => o.OrderDate)
                     .ToList();
 
-                // История записей на услуги
                 AppointmentsList.ItemsSource = Core.Context.Apointment
                     .Where(a => a.ClientID == _currentUser.ID)
                     .OrderByDescending(a => a.AppointmentDate)
@@ -49,10 +44,13 @@ namespace Anastasia423WPF.Pages
                 HistoryAppointmentText.Visibility = Visibility.Visible;
                 HistoryAppointmentList.Visibility = Visibility.Visible;
                 ButtonBack.Content = "Вернуться к записям";
-                //история выполненных услуг мастера
-                HistoryAppointmentList.ItemsSource = Core.Context.Apointment.Where(a => a.MasterID == _currentUser.ID && a.Status.Equals("Выполнено")).ToList();
+
+                HistoryAppointmentList.ItemsSource = Core.Context.Apointment
+                    .Where(a => a.MasterID == _currentUser.ID && a.Status == "Выполнено")
+                    .OrderByDescending(a => a.AppointmentDate)
+                    .ToList();
             }
-            if(_currentUser.RoleID == 3 || _currentUser.RoleID == 4)
+            if (_currentUser.RoleID == 3 || _currentUser.RoleID == 4)
             {
                 ButtonBack.Content = "Вернуться к работе";
             }
@@ -62,7 +60,7 @@ namespace Anastasia423WPF.Pages
         {
             if (OrdersList.SelectedItem is Order selectedOrder)
             {
-                OrderDetailsWindow details = new OrderDetailsWindow(selectedOrder);
+                var details = new OrderDetailsWindow(selectedOrder) { Owner = Window.GetWindow(this) };
                 details.ShowDialog();
             }
         }
@@ -71,7 +69,7 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsList.SelectedItem is Apointment selectedApt)
             {
-                ServiceDetailsWindow details = new ServiceDetailsWindow(selectedApt);
+                var details = new ServiceDetailsWindow(selectedApt) { Owner = Window.GetWindow(this) };
                 details.ShowDialog();
             }
         }
@@ -79,6 +77,7 @@ namespace Anastasia423WPF.Pages
         private void Logout_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmLogout(Window.GetWindow(this))) return;
+            ShoppingCart.UnloadCurrentUser();
             NavigationService.Navigate(new AuthPage());
         }
 
@@ -86,18 +85,18 @@ namespace Anastasia423WPF.Pages
         {
             if (!ConfirmationHelper.ConfirmBack(Window.GetWindow(this))) return;
             if (_currentUser.RoleID == 1)
-            { 
-            NavigationService.Navigate(new Catalog(_currentUser));
+            {
+                NavigationService.Navigate(new Catalog(_currentUser));
             }
-            if (_currentUser.RoleID == 2)
+            else if (_currentUser.RoleID == 2)
             {
                 NavigationService.Navigate(new MasterCabinetPage(_currentUser));
             }
-            if (_currentUser.RoleID == 3)
+            else if (_currentUser.RoleID == 3)
             {
                 NavigationService.Navigate(new ManagerPage(_currentUser));
             }
-            if (_currentUser.RoleID == 4)
+            else if (_currentUser.RoleID == 4)
             {
                 NavigationService.Navigate(new AdminPage(_currentUser));
             }

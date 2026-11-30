@@ -1,9 +1,10 @@
 ﻿using System;
-using Anastasia423WPF.Model;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using Anastasia423WPF.Model;
 using Anastasia423WPF.Windows;
 
 namespace Anastasia423WPF.Pages
@@ -24,6 +25,7 @@ namespace Anastasia423WPF.Pages
                 DeleteManufacturerBtn.Visibility = Visibility.Collapsed;
                 DeleteTypeBtn.Visibility = Visibility.Collapsed;
                 DeleteProductBut.Visibility = Visibility.Collapsed;
+                BackBtn.Content = "Назад к записям";
             }
 
             LoadData();
@@ -81,10 +83,10 @@ namespace Anastasia423WPF.Pages
                     return;
                 }
 
-                var window = new ChangeUserStatusWindow(selectedUser);
+                var window = new ChangeUserStatusWindow(selectedUser) { Owner = Window.GetWindow(this) };
                 if (window.ShowDialog() == true)
                 {
-                    LoadData(); // Перезагружаем таблицу, чтобы обновить текст статуса
+                    LoadData();
                 }
             }
             else
@@ -96,14 +98,16 @@ namespace Anastasia423WPF.Pages
         // --- ТОВАРЫ ---
         private void AddProduct_Click(object sender, RoutedEventArgs e)
         {
-            if (new AddEditProductWindow(null).ShowDialog() == true) LoadData();
+            var win = new AddEditProductWindow(null) { Owner = Window.GetWindow(this) };
+            if (win.ShowDialog() == true) LoadData();
         }
 
         private void EditProduct_Click(object sender, RoutedEventArgs e)
         {
             if (ProductsGrid.SelectedItem is Product selected)
             {
-                if (new AddEditProductWindow(selected).ShowDialog() == true) LoadData();
+                var win = new AddEditProductWindow(selected) { Owner = Window.GetWindow(this) };
+                if (win.ShowDialog() == true) LoadData();
             }
             else
             {
@@ -115,14 +119,22 @@ namespace Anastasia423WPF.Pages
         {
             if (ProductsGrid.SelectedItem is Product selected)
             {
-                if (MessageBox.Show($"Удалить товар {selected.Name}?", "Подтверждение", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                if (ConfirmationHelper.Confirm($"Удалить товар «{selected.Name}»?", "Подтверждение", Window.GetWindow(this)))
                 {
-                    // сначала удаляем строки заказов и поставок, которые ссылаются на товар
-                    Core.Context.Product_Order.RemoveRange(Core.Context.Product_Order.Where(p => p.ProductID == selected.ID).ToList());
-                    Core.Context.SupplyOrder_Product.RemoveRange(Core.Context.SupplyOrder_Product.Where(p => p.ProductID == selected.ID).ToList());
-                    Core.Context.Product.Remove(selected);
-                    Core.Context.SaveChanges();
-                    LoadData();
+                    try
+                    {
+                        ShoppingCart.RemoveProductEverywhere(selected.ID);
+                        Core.Context.Product_Order.RemoveRange(Core.Context.Product_Order.Where(p => p.ProductID == selected.ID).ToList());
+                        Core.Context.SupplyOrder_Product.RemoveRange(Core.Context.SupplyOrder_Product.Where(p => p.ProductID == selected.ID).ToList());
+                        Core.Context.Product.Remove(selected);
+                        Core.Context.SaveChanges();
+                        LoadData();
+                    }
+                    catch (Exception ex)
+                    {
+                        Core.Context.Entry(selected).State = EntityState.Unchanged;
+                        MessageBox.Show("Ошибка при удалении товара: " + ex.Message);
+                    }
                 }
             }
             else
@@ -134,7 +146,8 @@ namespace Anastasia423WPF.Pages
         // --- ПОСТАВКИ ---
         private void AddSupplyOrder_Click(object sender, RoutedEventArgs e)
         {
-            if (new SupplyOrderWindow().ShowDialog() == true) LoadData();
+            var win = new SupplyOrderWindow { Owner = Window.GetWindow(this) };
+            if (win.ShowDialog() == true) LoadData();
         }
 
         private void ReceiveSupply_Click(object sender, RoutedEventArgs e)
@@ -147,7 +160,7 @@ namespace Anastasia423WPF.Pages
                     return;
                 }
 
-                if (MessageBox.Show($"Принять поставку №{selected.ID}? Товары будут добавлены на склад.", "Подтверждение", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                if (ConfirmationHelper.Confirm($"Принять поставку №{selected.ID}? Товары будут добавлены на склад.", "Подтверждение", Window.GetWindow(this)))
                 {
                     foreach (var line in selected.SupplyOrder_Product)
                     {
@@ -169,14 +182,16 @@ namespace Anastasia423WPF.Pages
         // --- ПРОИЗВОДИТЕЛИ ---
         private void AddManufacturer_Click(object sender, RoutedEventArgs e)
         {
-            if (new DictionaryEditWindow(new Manufacturer()).ShowDialog() == true) LoadData();
+            var win = new DictionaryEditWindow(new Manufacturer()) { Owner = Window.GetWindow(this) };
+            if (win.ShowDialog() == true) LoadData();
         }
 
         private void EditManufacturer_Click(object sender, RoutedEventArgs e)
         {
             if (ManufacturersGrid.SelectedItem is Manufacturer selected)
             {
-                if (new DictionaryEditWindow(selected).ShowDialog() == true) LoadData();
+                var win = new DictionaryEditWindow(selected) { Owner = Window.GetWindow(this) };
+                if (win.ShowDialog() == true) LoadData();
             }
             else
             {
@@ -188,13 +203,26 @@ namespace Anastasia423WPF.Pages
         {
             if (ManufacturersGrid.SelectedItem is Manufacturer selected)
             {
+                if (Core.Context.Product.Any(p => p.ManufacturerID == selected.ID))
+                {
+                    MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!");
+                    return;
+                }
+
+                if (!ConfirmationHelper.Confirm($"Удалить производителя «{selected.Name}»?", "Подтверждение", Window.GetWindow(this)))
+                    return;
+
                 try
                 {
                     Core.Context.Manufacturer.Remove(selected);
                     Core.Context.SaveChanges();
                     LoadData();
                 }
-                catch { MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!"); }
+                catch
+                {
+                    Core.Context.Entry(selected).State = EntityState.Unchanged;
+                    MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!");
+                }
             }
             else
             {
@@ -205,14 +233,16 @@ namespace Anastasia423WPF.Pages
         // --- ТИПЫ ---
         private void AddType_Click(object sender, RoutedEventArgs e)
         {
-            if (new DictionaryEditWindow(new Anastasia423WPF.Type()).ShowDialog() == true) LoadData();
+            var win = new DictionaryEditWindow(new Anastasia423WPF.Type()) { Owner = Window.GetWindow(this) };
+            if (win.ShowDialog() == true) LoadData();
         }
 
         private void EditType_Click(object sender, RoutedEventArgs e)
         {
             if (TypesGrid.SelectedItem is Anastasia423WPF.Type selected)
             {
-                if (new DictionaryEditWindow(selected).ShowDialog() == true) LoadData();
+                var win = new DictionaryEditWindow(selected) { Owner = Window.GetWindow(this) };
+                if (win.ShowDialog() == true) LoadData();
             }
             else
             {
@@ -224,13 +254,26 @@ namespace Anastasia423WPF.Pages
         {
             if (TypesGrid.SelectedItem is Anastasia423WPF.Type selected)
             {
+                if (Core.Context.Product.Any(p => p.TypeID == selected.ID))
+                {
+                    MessageBox.Show("Нельзя удалить тип, так как он используется в товарах!");
+                    return;
+                }
+
+                if (!ConfirmationHelper.Confirm($"Удалить тип «{selected.Name}»?", "Подтверждение", Window.GetWindow(this)))
+                    return;
+
                 try
                 {
                     Core.Context.Type.Remove(selected);
                     Core.Context.SaveChanges();
                     LoadData();
                 }
-                catch { MessageBox.Show("Нельзя удалить тип, так как он используется в записях!"); }
+                catch
+                {
+                    Core.Context.Entry(selected).State = EntityState.Unchanged;
+                    MessageBox.Show("Нельзя удалить тип, так как он используется в записях!");
+                }
             }
             else
             {
@@ -241,7 +284,14 @@ namespace Anastasia423WPF.Pages
         private void Back_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmBack(Window.GetWindow(this))) return;
-            NavigationService.GoBack();
+            if (NavigationService.CanGoBack)
+            {
+                NavigationService.GoBack();
+            }
+            else
+            {
+                NavigationService.Navigate(new AuthPage());
+            }
         }
 
         private void AdminProfileBut_Click(object sender, RoutedEventArgs e)

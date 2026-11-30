@@ -3,87 +3,97 @@
 
     <!-- Светлая тема. Набор ключей идентичен в LightTheme.xaml и DarkTheme.xaml. -->
 
-
     <!-- Фоны окон и страниц -->
-    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFF7F3EF"/>
     <LinearGradientBrush x:Key="PageBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-        <GradientStop Color="#FFFFF6CD" Offset="0"/>
-        <GradientStop Color="#FFE47979" Offset="1"/>
+        <GradientStop Color="#FFFFF6D6" Offset="0"/>
+        <GradientStop Color="#FFE89898" Offset="1"/>
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="PageBackgroundRadialBrush">
-        <GradientStop Color="#FFE47979" Offset="0"/>
-        <GradientStop Color="#FFFFF6CD" Offset="1"/>
+        <GradientStop Color="#FFE89898" Offset="0"/>
+        <GradientStop Color="#FFFFF6D6" Offset="1"/>
     </RadialGradientBrush>
     <RadialGradientBrush x:Key="AuthBackgroundBrush">
-        <GradientStop Color="#FFF7E693" Offset="0"/>
-        <GradientStop Color="#CC7D1825" Offset="1"/>
+        <GradientStop Color="#FFFFF5D4" Offset="0"/>
+        <GradientStop Color="#FFDC959B" Offset="1"/>
     </RadialGradientBrush>
     <RadialGradientBrush x:Key="StartBackgroundBrush">
-        <GradientStop Color="Black"/>
-        <GradientStop Color="#FFEDC1DF" Offset="1"/>
-        <GradientStop Color="#FFDEC49D" Offset="0"/>
+        <GradientStop Color="#FFEAD6B8" Offset="0"/>
+        <GradientStop Color="#FFEDC8DF" Offset="1"/>
     </RadialGradientBrush>
     <LinearGradientBrush x:Key="RegistrationBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-        <GradientStop Color="#FFCCCC83" Offset="0"/>
-        <GradientStop Color="#FF1B375D" Offset="1"/>
+        <GradientStop Color="#FFFFF6D6" Offset="0"/>
+        <GradientStop Color="#FFE39EA6" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="MasterBackgroundBrush" Color="#FFFFF6CD"/>
-    <SolidColorBrush x:Key="TopBarBackgroundBrush" Color="#FFE9DDD3"/>
-    <SolidColorBrush x:Key="TopBarBorderBrush" Color="#FFC9B5A6"/>
+    <SolidColorBrush x:Key="MasterBackgroundBrush" Color="#FFFBF4DE"/>
+    <SolidColorBrush x:Key="TopBarBackgroundBrush" Color="#FFEDE3DA"/>
+    <SolidColorBrush x:Key="TopBarBorderBrush" Color="#FFD1BFAF"/>
 
-    <!-- Поверхности: карточки, панели, содержимое -->
-    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#CCFFFFFF"/>
-    <SolidColorBrush x:Key="CardHighlightBrush" Color="#E5FFD2D2"/>
+    <!-- Поверхности: карточки, панели, списки, таблицы -->
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#D9FFFFFF"/>
+    <SolidColorBrush x:Key="CardHighlightBrush" Color="#E6FFD9D9"/>
     <SolidColorBrush x:Key="ItemBackgroundBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#33FFFFFF"/>
-    <SolidColorBrush x:Key="PanelStrongBackgroundBrush" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="ListBackgroundBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#4DFFFFFF"/>
+    <SolidColorBrush x:Key="PanelStrongBackgroundBrush" Color="#80FFFFFF"/>
     <SolidColorBrush x:Key="ContentBackgroundBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="GridBackgroundBrush" Color="#FFF0F0F0"/>
-    <SolidColorBrush x:Key="GridLineBrush" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="GridBackgroundBrush" Color="#FFF5F0EC"/>
+    <SolidColorBrush x:Key="GridLineBrush" Color="#FFE2D9D2"/>
+    <SolidColorBrush x:Key="GridHeaderBackgroundBrush" Color="#FFEDE4DC"/>
+    <SolidColorBrush x:Key="GridHeaderForegroundBrush" Color="#FF3A2B2B"/>
+    <SolidColorBrush x:Key="TabHeaderBackgroundBrush" Color="#FFEAE0D8"/>
+    <SolidColorBrush x:Key="TabHeaderHoverBrush" Color="#FFF4EDE7"/>
+    <SolidColorBrush x:Key="TabHeaderSelectedBrush" Color="#FFFFFFFF"/>
 
     <!-- Поля ввода -->
-    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#B2FFFFFF"/>
-    <SolidColorBrush x:Key="InputWarmBackgroundBrush" Color="#FFFFEBCD"/>
-    <SolidColorBrush x:Key="InputBorderBrush" Color="#FFABADB3"/>
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#E6FFFFFF"/>
+    <SolidColorBrush x:Key="InputWarmBackgroundBrush" Color="#FFFFF4E0"/>
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#FFB5A89F"/>
 
     <!-- Текст -->
-    <SolidColorBrush x:Key="TextBrush" Color="#FF000000"/>
-    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FF383131"/>
-    <SolidColorBrush x:Key="HeadingTextBrush" Color="#FF6F1717"/>
-    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF513030"/>
-    <SolidColorBrush x:Key="AccentTextBrush" Color="#FF803F3F"/>
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#FF808080"/>
-    <SolidColorBrush x:Key="GreenTextBrush" Color="#FF0F3E25"/>
-    <SolidColorBrush x:Key="ForgotLinkBrush" Color="#FF802900"/>
-    <SolidColorBrush x:Key="RegisterLinkBrush" Color="#FF0000FF"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#FF261E1E"/>
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FF382828"/>
+    <SolidColorBrush x:Key="HeadingTextBrush" Color="#FF6B1E24"/>
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5A3B3B"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FF84353C"/>
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#FF6E6262"/>
+    <SolidColorBrush x:Key="GreenTextBrush" Color="#FF1C5A39"/>
+    <SolidColorBrush x:Key="DiscountTextBrush" Color="#FFC02B2B"/>
+    <SolidColorBrush x:Key="RatingTextBrush" Color="#FFB5830E"/>
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#FFC62828"/>
+    <SolidColorBrush x:Key="ForgotLinkBrush" Color="#FF8C3B19"/>
+    <SolidColorBrush x:Key="RegisterLinkBrush" Color="#FF2B4F81"/>
 
     <!-- Рамки -->
-    <SolidColorBrush x:Key="CardBorderBrush" Color="#FF803F3F"/>
-    <SolidColorBrush x:Key="ItemBorderBrush" Color="#FFADD8E6"/>
-    <SolidColorBrush x:Key="SubtleBorderBrush" Color="#FFD3D3D3"/>
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#FF9E5C5C"/>
+    <SolidColorBrush x:Key="ItemBorderBrush" Color="#FFC9B8AD"/>
+    <SolidColorBrush x:Key="SubtleBorderBrush" Color="#FFD6CBC2"/>
 
-    <!-- Фирменные кнопки (с собственным цветом фона) -->
-    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#FF0F3E25"/>
-    <SolidColorBrush x:Key="AccentButtonBrush" Color="#FF803F3F"/>
-    <SolidColorBrush x:Key="NeutralButtonBrush" Color="#FF383131"/>
+    <!-- Кнопки (используются в ButtonStyles.xaml) -->
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#FFF2EAE4"/>
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FFBEA99B"/>
+    <SolidColorBrush x:Key="ButtonForegroundBrush" Color="#FF332626"/>
+    <SolidColorBrush x:Key="ButtonHoverOverlayBrush" Color="#16000000"/>
+    <SolidColorBrush x:Key="ButtonPressedOverlayBrush" Color="#28000000"/>
+    <SolidColorBrush x:Key="ButtonHoverBorderBrush" Color="#FF8C4A4A"/>
+    <SolidColorBrush x:Key="ButtonPressedBorderBrush" Color="#FF662E2E"/>
+    <SolidColorBrush x:Key="ButtonDisabledForegroundBrush" Color="#FF8C8282"/>
 
-    <!-- Кнопка по умолчанию (стиль ThemedButton) -->
-    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#FFDDDDDD"/>
-    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FF707070"/>
-    <SolidColorBrush x:Key="ButtonForegroundBrush" Color="#FF000000"/>
-    <SolidColorBrush x:Key="ButtonHoverBackgroundBrush" Color="#FFBEE6FD"/>
-    <SolidColorBrush x:Key="ButtonHoverBorderBrush" Color="#FF3C7FB1"/>
-    <SolidColorBrush x:Key="ButtonPressedBackgroundBrush" Color="#FFC4E5F6"/>
-    <SolidColorBrush x:Key="ButtonPressedBorderBrush" Color="#FF2C628B"/>
-    <SolidColorBrush x:Key="ButtonDisabledBackgroundBrush" Color="#FFF4F4F4"/>
-    <SolidColorBrush x:Key="ButtonDisabledBorderBrush" Color="#FFADB2B5"/>
-    <SolidColorBrush x:Key="ButtonDisabledForegroundBrush" Color="#FF838383"/>
+    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#FF1D5C3B"/>
+    <SolidColorBrush x:Key="PrimaryButtonBorderBrush" Color="#FF15472D"/>
+    <SolidColorBrush x:Key="AccentButtonBrush" Color="#FF853C46"/>
+    <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="#FF6B2D36"/>
+    <SolidColorBrush x:Key="DangerButtonBrush" Color="#FFA82E34"/>
+    <SolidColorBrush x:Key="DangerButtonBorderBrush" Color="#FF852227"/>
+    <SolidColorBrush x:Key="NeutralButtonBrush" Color="#FF4A3E42"/>
+    <SolidColorBrush x:Key="NeutralButtonBorderBrush" Color="#FF362C30"/>
+    <SolidColorBrush x:Key="ColorButtonForegroundBrush" Color="#FFFFFFFF"/>
 
-    <!-- Выпадающие списки (ComboBox) -->
+    <!-- Выпадающие списки и выделение в списках/таблицах -->
     <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF7A7A7A"/>
-    <SolidColorBrush x:Key="ItemHoverBrush" Color="#FFE5F3FB"/>
-    <SolidColorBrush x:Key="ItemSelectedBrush" Color="#FFCCE8FF"/>
-    <SolidColorBrush x:Key="GlyphBrush" Color="#FF444444"/>
+    <SolidColorBrush x:Key="PopupBorderBrush" Color="#FFA8998E"/>
+    <SolidColorBrush x:Key="ItemHoverBrush" Color="#FFF4EAE4"/>
+    <SolidColorBrush x:Key="ItemSelectedBrush" Color="#FFEAD4CE"/>
+    <SolidColorBrush x:Key="GlyphBrush" Color="#FF4A3D3D"/>
 
 </ResourceDictionary>

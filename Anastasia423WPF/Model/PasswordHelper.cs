@@ -6,9 +6,11 @@ public static class PasswordHelper
 {
     public static string HashPassword(string password)
     {
-        var sha = SHA256.Create();
-        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password));
-        return BitConverter.ToString(bytes).Replace("-", "").ToLower().ToLowerInvariant();
+        using (var sha = SHA256.Create())
+        {
+            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password));
+            return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+        }
     }
 
     public static bool VerifyPassword(string password, string hash)

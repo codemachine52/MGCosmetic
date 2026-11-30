@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:Anastasia423WPF"
         mc:Ignorable="d"
         Title="Салон красоты Косметическая Ложа" Height="450" Width="800"
+        MinWidth="760" MinHeight="560"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource TextBrush}">
     <Grid>
@@ -22,13 +23,13 @@
                 Padding="8,4">
             <Button x:Name="ThemeToggleButton"
                     HorizontalAlignment="Right"
-                    Padding="12,3"
+                    Padding="12,4"
                     FontSize="13"
                     Style="{StaticResource ThemedButton}"
                     ToolTip="Переключить тему оформления"
                     Click="ThemeToggleButton_Click"/>
         </Border>
 
-        <Frame Grid.Row="1" Source="Pages/StartPage.xaml" NavigationUIVisibility="Hidden"></Frame>
+        <Frame Grid.Row="1" Source="Pages/StartPage.xaml" NavigationUIVisibility="Hidden"/>
     </Grid>
 </Window>

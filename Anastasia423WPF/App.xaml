@@ -8,6 +8,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Словарь темы (его подменяет ThemeManager) должен идти первым -->
                 <ResourceDictionary Source="Themes/LightTheme.xaml"/>
+                <!-- Единый словарь стилей кнопок -->
+                <ResourceDictionary Source="Themes/ButtonStyles.xaml"/>
+                <!-- Стили остальных элементов управления -->
                 <ResourceDictionary Source="Themes/ControlStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

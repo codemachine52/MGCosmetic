@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System;
+using System.Data.Entity;
+using System.Windows;
 
 namespace Anastasia423WPF.Windows
 {
@@ -11,19 +13,18 @@ namespace Anastasia423WPF.Windows
             InitializeComponent();
             _currentItem = item;
 
-            // Логика отображения полей в зависимости от типа сущности
             if (_currentItem is Manufacturer m)
             {
-                this.Title = "Редактирование производителя";
-                CountryStack.Visibility = Visibility.Visible; // Показываем страну
+                this.Title = m.ID == 0 ? "Добавление производителя" : "Редактирование производителя";
+                CountryStack.Visibility = Visibility.Visible;
 
                 NameBox.Text = m.Name;
-                CountryBox.Text = m.Country; // Заполняем страну из БД
+                CountryBox.Text = m.Country;
             }
             else if (_currentItem is Anastasia423WPF.Type t)
             {
-                this.Title = "Редактирование типа";
-                CountryStack.Visibility = Visibility.Collapsed; // Скрываем страну
+                this.Title = t.ID == 0 ? "Добавление типа" : "Редактирование типа";
+                CountryStack.Visibility = Visibility.Collapsed;
 
                 NameBox.Text = t.Name;
             }
@@ -31,25 +32,33 @@ namespace Anastasia423WPF.Windows
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            // Проверка обязательного поля Название
-            if (string.IsNullOrWhiteSpace(NameBox.Text))
+            string name = NameBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(name))
             {
                 MessageBox.Show("Введите название!");
                 return;
             }
 
+            bool isNew = false;
+
             if (_currentItem is Manufacturer m)
             {
-                m.Name = NameBox.Text;
-                m.Country = CountryBox.Text; // Сохраняем страну
-
-                if (m.ID == 0) Core.Context.Manufacturer.Add(m);
+                m.Name = name;
+                m.Country = CountryBox.Text.Trim();
+                if (m.ID == 0)
+                {
+                    isNew = true;
+                    Core.Context.Manufacturer.Add(m);
+                }
             }
             else if (_currentItem is Anastasia423WPF.Type t)
             {
-                t.Name = NameBox.Text;
-
-                if (t.ID == 0) Core.Context.Type.Add(t);
+                t.Name = name;
+                if (t.ID == 0)
+                {
+                    isNew = true;
+                    Core.Context.Type.Add(t);
+                }
             }
 
             try
@@ -57,8 +66,12 @@ namespace Anastasia423WPF.Windows
                 Core.Context.SaveChanges();
                 this.DialogResult = true;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
+                if (isNew)
+                {
+                    Core.Context.Entry(_currentItem).State = EntityState.Detached;
+                }
                 MessageBox.Show("Ошибка при сохранении: " + ex.Message);
             }
         }

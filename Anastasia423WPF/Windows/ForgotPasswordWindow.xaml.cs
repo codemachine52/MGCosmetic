@@ -1,49 +1,50 @@
-﻿using Anastasia423WPF.Pages;
-using Anastasia423WPF.Model;
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Anastasia423WPF.Model;
 
 namespace Anastasia423WPF.Windows
 {
-    /// <summary>
-    /// Логика взаимодействия для ForgotPasswordWindow.xaml
-    /// </summary>
     public partial class ForgotPasswordWindow : Window
     {
-        User user;
+        private User _user;
+
         public ForgotPasswordWindow()
         {
             InitializeComponent();
         }
-        private void ShowPassBoxes()
+
+        private void CheckUserAndShowPasswordBoxes()
         {
-            var UsInDb = Core.Context.User.FirstOrDefault(u => u.Login == LoginText.Text);
-            if (UsInDb != null)
+            string login = LoginText.Text.Trim();
+            string phone = PhoneNumberText.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(phone))
             {
-                if (!String.IsNullOrWhiteSpace(PhoneNumberText.Text))
-                {
-                    if (PhoneNumberText.Text.Equals(UsInDb.Phone))
-                    {
-                        user = UsInDb;
-                        VisibleBox();
-                    }
-                    else { MessageBox.Show("Неверно введен номер телефона! Попробуйте еще раз", "Ошибка ввода номера телефона", MessageBoxButton.OK, MessageBoxImage.Error); }
-                }
+                HideBox();
+                return;
             }
-            else { MessageBox.Show("Пользователя нет в базе! Попробуйте еще раз", "Ошибка ввода логина", MessageBoxButton.OK, MessageBoxImage.Error); }
+
+            var usInDb = Core.Context.User.FirstOrDefault(u => u.Login == login);
+            if (usInDb == null)
+            {
+                HideBox();
+                MessageBox.Show("Пользователя с таким логином нет в базе! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            if (string.Equals(phone, usInDb.Phone?.Trim(), StringComparison.Ordinal))
+            {
+                _user = usInDb;
+                VisibleBox();
+            }
+            else
+            {
+                HideBox();
+                MessageBox.Show("Неверно введен номер телефона! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
+
         private void VisibleBox()
         {
             PasswordEnterText.Visibility = Visibility.Visible;
@@ -52,49 +53,61 @@ namespace Anastasia423WPF.Windows
             NewPasswordConfirmText.Visibility = Visibility.Visible;
             SendRequest.Visibility = Visibility.Visible;
         }
+
         private void HideBox()
         {
+            _user = null;
             PasswordEnterText.Visibility = Visibility.Collapsed;
             NewPasswordText.Visibility = Visibility.Collapsed;
             ConfirmPasswordEnterText.Visibility = Visibility.Collapsed;
             NewPasswordConfirmText.Visibility = Visibility.Collapsed;
             SendRequest.Visibility = Visibility.Collapsed;
         }
-        private void LoginText_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (String.IsNullOrEmpty(LoginText.Text) || String.IsNullOrEmpty(PhoneNumberText.Text))
-            {
-                HideBox();
-            }
-            ShowPassBoxes();
-        }
 
-        private void PhoneNumberText_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if(String.IsNullOrEmpty(PhoneNumberText.Text) || String.IsNullOrEmpty(LoginText.Text))
-            {
-                HideBox();
-            }
-            ShowPassBoxes();
-        }
+        private void LoginText_LostFocus(object sender, RoutedEventArgs e) => CheckUserAndShowPasswordBoxes();
+
+        private void PhoneNumberText_LostFocus(object sender, RoutedEventArgs e) => CheckUserAndShowPasswordBoxes();
 
         private void SendRequest_Click(object sender, RoutedEventArgs e)
         {
-            if (NewPasswordText.Password.Equals(NewPasswordConfirmText.Password))
+            if (_user == null)
             {
-                user.Password = PasswordHelper.HashPassword(NewPasswordConfirmText.Password);
-                Core.Context.SaveChanges();
+                MessageBox.Show("Сначала введите корректные логин и номер телефона.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
             }
-            if((PasswordHelper.VerifyPassword(NewPasswordConfirmText.Password, user.Password)))
+
+            string newPass = NewPasswordText.Password;
+            string confirmPass = NewPasswordConfirmText.Password;
+
+            if (string.IsNullOrWhiteSpace(newPass) || newPass.Length < 4)
             {
-                MessageBox.Show("Пароль успешно изменен!");
+                MessageBox.Show("Пароль должен содержать минимум 4 символа.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (newPass != confirmPass)
+            {
+                MessageBox.Show("Пароли не совпадают!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                _user.Password = PasswordHelper.HashPassword(newPass);
+                Core.Context.SaveChanges();
+                MessageBox.Show("Пароль успешно изменен!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                this.DialogResult = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка при сохранении пароля: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         private void GoBack_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmBack(this)) return;
-            this.Close();
+            this.DialogResult = false;
         }
     }
 }

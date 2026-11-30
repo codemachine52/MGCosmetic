@@ -1,32 +1,27 @@
 ﻿using System;
-using Anastasia423WPF.Model;
+using System.Data.Entity;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using Anastasia423WPF.Model;
 using Anastasia423WPF.Windows;
 
 namespace Anastasia423WPF.Pages
 {
     public partial class ManagerPage : Page
     {
-        User _currentUser;
+        private User _currentUser;
 
         public ManagerPage(User user)
         {
             InitializeComponent();
             _currentUser = user;
-            LoadData(); // Первичная загрузка при открытии
+            LoadData();
         }
 
-        /// <summary>
-        /// Универсальный метод обновления всех данных на странице
-        /// </summary>
         private void LoadData()
         {
-            // Обновляем заказы товаров
             OrdersGrid.ItemsSource = Core.Context.Order.ToList();
-
-            // Обновляем записи на услуги
             AppointmentsGrid.ItemsSource = Core.Context.Apointment.ToList();
         }
 
@@ -42,23 +37,19 @@ namespace Anastasia423WPF.Pages
                     return;
                 }
 
-                // 1. Ищем самого пользователя (клиента) в таблице User по ClientID из заказа
                 var client = Core.Context.User.FirstOrDefault(u => u.ID == selectedOrder.ClientID);
-
-                // 2. Проверяем статус найденного клиента
                 if (client != null && client.Status == "Freeze")
                 {
                     MessageBox.Show("Невозможно выдать заказ: аккаунт клиента заморожен!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return; // Прерываем выполнение
+                    return;
                 }
 
-                // 3. Если клиент не заморожен, выдаем заказ
                 selectedOrder.Status = "Выдан";
-                // selectedOrder.DeliveryDate = DateTime.Now; 
+                selectedOrder.ReceiveDate = DateTime.Now;
 
                 Core.Context.SaveChanges();
                 MessageBox.Show("Заказ успешно выдан клиенту!");
-                LoadData(); // Обновляем списки
+                LoadData();
             }
             else
             {
@@ -70,7 +61,7 @@ namespace Anastasia423WPF.Pages
         {
             if (OrdersGrid.SelectedItem is Order selectedOrder)
             {
-                OrderDetailsWindow details = new OrderDetailsWindow(selectedOrder);
+                var details = new OrderDetailsWindow(selectedOrder) { Owner = Window.GetWindow(this) };
                 details.ShowDialog();
             }
             else
@@ -81,10 +72,9 @@ namespace Anastasia423WPF.Pages
 
         // --- ЛОГИКА ЗАПИСЕЙ ---
 
-        // ДОБАВЛЕНИЕ
         private void AddApt_Click(object sender, RoutedEventArgs e)
         {
-            var editWin = new AppointmentEditWindow(); // пустой конструктор
+            var editWin = new AppointmentEditWindow { Owner = Window.GetWindow(this) };
 
             if (editWin.ShowDialog() == true)
             {
@@ -106,24 +96,22 @@ namespace Anastasia423WPF.Pages
                 }
                 catch (Exception ex)
                 {
+                    Core.Context.Entry(newApt).State = EntityState.Detached;
                     MessageBox.Show("Ошибка: " + ex.Message);
                 }
             }
         }
 
-        // РЕДАКТИРОВАНИЕ
         private void EditApt_Click(object sender, RoutedEventArgs e)
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
-                // Передаем весь объект записи целиком в конструктор
-                var editWin = new AppointmentEditWindow(selectedApt);
+                var editWin = new AppointmentEditWindow(selectedApt) { Owner = Window.GetWindow(this) };
 
                 if (editWin.ShowDialog() == true)
                 {
                     try
                     {
-                        // Обновляем все поля из окна
                         selectedApt.AppointmentDate = editWin.SelectedDateTime;
                         selectedApt.ClientID = editWin.SelectedClient.ID;
                         selectedApt.MasterID = editWin.SelectedMaster.ID;
@@ -150,6 +138,21 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
+                if (selectedApt.Status == "Отменен")
+                {
+                    MessageBox.Show("Запись уже отменена.");
+                    return;
+                }
+
+                if (selectedApt.Status == "Выполнено")
+                {
+                    MessageBox.Show("Нельзя отменить уже выполненную запись.");
+                    return;
+                }
+
+                if (!ConfirmationHelper.Confirm("Отменить выбранную запись?", "Подтверждение", Window.GetWindow(this)))
+                    return;
+
                 selectedApt.Status = "Отменен";
                 Core.Context.SaveChanges();
                 MessageBox.Show("Запись отменена");
@@ -165,8 +168,7 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
-                if (MessageBox.Show("Удалить запись безвозвратно?", "Подтверждение",
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                if (ConfirmationHelper.Confirm("Удалить запись безвозвратно?", "Подтверждение", Window.GetWindow(this)))
                 {
                     Core.Context.Apointment.Remove(selectedApt);
                     Core.Context.SaveChanges();
@@ -188,7 +190,8 @@ namespace Anastasia423WPF.Pages
         private void ExitAccButton_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmLogout(Window.GetWindow(this))) return;
-            NavigationService.Navigate(new AuthPage(_currentUser));
+            ShoppingCart.UnloadCurrentUser();
+            NavigationService.Navigate(new AuthPage());
         }
 
         private void ManagerProfilBut_Click(object sender, RoutedEventArgs e)

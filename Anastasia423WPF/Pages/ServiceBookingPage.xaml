@@ -22,7 +22,7 @@
 
                 <UniformGrid Columns="2" Margin="0,30,0,0">
                     <Button Style="{StaticResource ThemedButton}" Content="Отмена" Click="Cancel_Click" Height="40" Margin="5"/>
-                    <Button Content="Подтвердить" Click="ConfirmBooking_Click" Height="40" Margin="5" Background="{DynamicResource PrimaryButtonBrush}" Foreground="White"/>
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="Подтвердить" Click="ConfirmBooking_Click" Height="40" Margin="5"/>
                 </UniformGrid>
             </StackPanel>
         </Border>

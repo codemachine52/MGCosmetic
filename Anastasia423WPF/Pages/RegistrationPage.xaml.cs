@@ -1,15 +1,15 @@
-﻿using System.Linq;
-using Anastasia423WPF.Model;
+﻿using System;
+using System.Data.Entity;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Anastasia423WPF.Model;
 
 namespace Anastasia423WPF.Pages
 {
     public partial class RegistrationPage : Page
     {
-        private User us = new User();
-
         public RegistrationPage()
         {
             InitializeComponent();
@@ -21,23 +21,13 @@ namespace Anastasia423WPF.Pages
             NavigationService.Navigate(new AuthPage());
         }
 
-        //Обработчики потери фокуса (Inline-валидация)
         private void LoginText_LostFocus(object sender, RoutedEventArgs e) => ValidateLogin();
         private void PassText_LostFocus(object sender, RoutedEventArgs e) => ValidatePassword();
         private void PassVerificText_LostFocus(object sender, RoutedEventArgs e) => ValidatePasswordMatch();
         private void FIOText_LostFocus(object sender, RoutedEventArgs e) => ValidateFIO();
         private void PhoneText_LostFocus(object sender, RoutedEventArgs e) => ValidatePhone();
 
-
-        private void ShowError(TextBlock errorBlock, TextBox input, string message)
-        {
-            errorBlock.Text = message;
-            errorBlock.Visibility = Visibility.Visible;
-            input.BorderBrush = Brushes.Red;
-            input.BorderThickness = new Thickness(2);
-        }
-
-        private void ShowError(TextBlock errorBlock, PasswordBox input, string message)
+        private void ShowError(TextBlock errorBlock, Control input, string message)
         {
             errorBlock.Text = message;
             errorBlock.Visibility = Visibility.Visible;
@@ -54,14 +44,14 @@ namespace Anastasia423WPF.Pages
 
         private bool ValidateLogin()
         {
-            if (string.IsNullOrWhiteSpace(LoginText.Text))
+            string login = LoginText.Text.Trim();
+            if (string.IsNullOrWhiteSpace(login))
             {
                 ShowError(LoginError, LoginText, "Логин не может быть пустым");
                 return false;
             }
 
-            // Проверка на занятость логина в БД прямо при вводе
-            var existingUser = Core.Context.User.FirstOrDefault(u => u.Login == LoginText.Text);
+            var existingUser = Core.Context.User.FirstOrDefault(u => u.Login == login);
             if (existingUser != null)
             {
                 ShowError(LoginError, LoginText, "Этот логин уже занят");
@@ -86,7 +76,6 @@ namespace Anastasia423WPF.Pages
             }
             HideError(PassError, PassText);
 
-            // Если подтверждение уже введено, проверяем совпадение заново
             if (!string.IsNullOrEmpty(PassVerificText.Password))
                 ValidatePasswordMatch();
 
@@ -124,12 +113,12 @@ namespace Anastasia423WPF.Pages
                 return false;
             }
 
-            bool isPhoneValid = (cleanPhone.StartsWith("+") && cleanPhone.Length == 12) ||
-                                (!cleanPhone.StartsWith("+") && cleanPhone.Length == 11);
+            string digits = cleanPhone.StartsWith("+") ? cleanPhone.Substring(1) : cleanPhone;
+            bool isPhoneValid = digits.Length == 11 && digits.All(char.IsDigit);
 
             if (!isPhoneValid)
             {
-                ShowError(PhoneError, PhoneText, "Формат: 11 цифр или 12 с '+' (напр. +79991234567)");
+                ShowError(PhoneError, PhoneText, "Формат: 11 цифр или '+' и 11 цифр (напр. +79991234567)");
                 return false;
             }
 
@@ -139,38 +128,38 @@ namespace Anastasia423WPF.Pages
 
         private void RegistrUser_Click(object sender, RoutedEventArgs e)
         {
-            // все проверки разом. Используем одинарное &, чтобы выполнить ВСЕ методы 
-            // (иначе последующие методы не вызовутся, если первый вернул false)
             bool isValid = ValidateLogin() & ValidatePassword() & ValidatePasswordMatch() & ValidateFIO() & ValidatePhone();
 
-            if (isValid)
-            {
-                us.Login = LoginText.Text;
-                us.Password = PasswordHelper.HashPassword(PassText.Password);
-                us.FIO = FIOText.Text;
-                us.Phone = PhoneText.Text;
-
-                // обязательные для БД
-                us.RoleID = 1;         // 1 = Клиент (из таблицы Role)
-                us.Rating = 0.0;       
-                us.Status = "Active";  
-
-                try
-                {
-                    Core.Context.User.Add(us);
-                    Core.Context.SaveChanges();
-
-                    MessageBox.Show("Вы успешно зарегистрированы!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                    NavigationService.Navigate(new Catalog(us));
-                }
-                catch (System.Exception ex)
-                {
-                    MessageBox.Show($"Ошибка при сохранении в базу данных: {ex.Message}", "Ошибка БД", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            else
+            if (!isValid)
             {
                 MessageBox.Show("Пожалуйста, исправьте ошибки в подсвеченных полях.", "Ошибка заполнения", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var newUser = new User
+            {
+                Login = LoginText.Text.Trim(),
+                Password = PasswordHelper.HashPassword(PassText.Password),
+                FIO = FIOText.Text.Trim(),
+                Phone = PhoneText.Text.Trim(),
+                RoleID = 1,
+                Rating = 0.0,
+                Status = "Active"
+            };
+
+            try
+            {
+                Core.Context.User.Add(newUser);
+                Core.Context.SaveChanges();
+
+                MessageBox.Show("Вы успешно зарегистрированы!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShoppingCart.LoadForUser(newUser.ID);
+                NavigationService.Navigate(new Catalog(newUser));
+            }
+            catch (Exception ex)
+            {
+                Core.Context.Entry(newUser).State = EntityState.Detached;
+                MessageBox.Show($"Ошибка при сохранении в базу данных: {ex.Message}", "Ошибка БД", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

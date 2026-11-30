@@ -1,7 +1,6 @@
 ﻿using System.Windows;
-using Anastasia423WPF.Model;
 using System.Windows.Controls;
-using System.Windows.Navigation;
+using Anastasia423WPF.Model;
 
 namespace Anastasia423WPF.Pages
 {
@@ -15,22 +14,20 @@ namespace Anastasia423WPF.Pages
             _currentUser = user;
         }
 
-        // Переход в магазин товаров
         private void GoToShop_Click(object sender, RoutedEventArgs e)
         {
             NavigationService.Navigate(new Catalog(_currentUser));
         }
 
-        // Переход в каталог услуг
         private void GoToServices_Click(object sender, RoutedEventArgs e)
         {
             NavigationService.Navigate(new ServiceCatalogPage(_currentUser));
         }
 
-        // Кнопка выхода (можно добавить в угол страницы)
         private void Logout_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmLogout(Window.GetWindow(this))) return;
+            ShoppingCart.UnloadCurrentUser();
             NavigationService.Navigate(new AuthPage());
         }
     }

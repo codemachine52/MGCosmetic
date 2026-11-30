@@ -17,21 +17,21 @@
 
                         <Ellipse Width="80" Height="80" Fill="{DynamicResource AccentButtonBrush}" />
 
-                        <StackPanel Grid.Column="1" Margin="20,0">
+                        <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding FIO}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                             <TextBlock Text="{Binding RoleName, StringFormat='Статус: {0}'}" FontSize="16" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                            <TextBlock Text="{Binding Phone, StringFormat='Тел: {0}'}" FontSize="14" Margin="0,5"/>
+                            <TextBlock Text="{Binding Phone, StringFormat='Тел: {0}'}" FontSize="14" Margin="0,5,0,0"/>
                         </StackPanel>
 
-                        <Button Grid.Column="2" Content="Выйти" Click="Logout_Click" Width="100" Height="30" Background="{DynamicResource AccentButtonBrush}" Foreground="White"/>
+                        <Button Grid.Column="2" Style="{StaticResource DangerButtonStyle}" Content="Выйти" Click="Logout_Click" Width="105" Height="34" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
 
                 <TextBlock x:Name="OrderHistoryText" Text="История заказов" FontSize="20" FontWeight="Bold" Margin="0,10" Foreground="{DynamicResource PrimaryTextBrush}" Visibility="Collapsed"/>
-                <ListView x:Name="OrdersList" Height="250" Background="Transparent" BorderThickness="0" MouseDoubleClick="OrdersList_MouseDoubleClick" Visibility="Collapsed">
+                <ListView x:Name="OrdersList" Height="250" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" MouseDoubleClick="OrdersList_MouseDoubleClick" Visibility="Collapsed">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,5" Padding="15">
+                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,4" Padding="14">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -39,7 +39,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="{Binding OrderDate, StringFormat='{}Заказ от {0:dd.MM.yyyy}'}" FontWeight="Bold"/>
-                                        <TextBlock Text="{Binding Status, StringFormat='Статус: {0}'}" FontSize="12"/>
+                                        <TextBlock Text="{Binding Status, StringFormat='Статус: {0}'}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="Подробнее" Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" VerticalAlignment="Center"/>
                                 </Grid>
@@ -49,38 +49,43 @@
                 </ListView>
 
                 <TextBlock x:Name="AppointmentText" Text="Записи на услуги" FontSize="20" FontWeight="Bold" Margin="0,20,0,10" Foreground="{DynamicResource PrimaryTextBrush}" Visibility="Collapsed"/>
-                <ListView x:Name="AppointmentsList" Height="250" Background="Transparent" BorderThickness="0" MouseDoubleClick="AppointmentsList_MouseDoubleClick" Visibility="Collapsed">
+                <ListView x:Name="AppointmentsList" Height="250" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" MouseDoubleClick="AppointmentsList_MouseDoubleClick" Visibility="Collapsed">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,5" Padding="15">
+                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,4" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Service.Name}" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding AppointmentDate, StringFormat='{}Дата: {0:dd.MM.yyyy} Время: {0:HH:mm}'}" FontSize="12"/>
+                                    <TextBlock Text="{Binding User1.FIO, StringFormat='Мастер: {0}'}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Text="{Binding Status, StringFormat='Статус: {0}'}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <TextBlock x:Name="HistoryAppointmentText" Text="История оказанных услуг" FontSize="20" FontWeight="Bold" Margin="0,10" Foreground="{DynamicResource PrimaryTextBrush}" Visibility="Collapsed"/>
+                <ListView x:Name="HistoryAppointmentList" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,4" Padding="14">
                                 <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="{Binding Service.Name}" FontWeight="Bold"/>
-                                        <TextBlock Text="{Binding AppointmentDate, StringFormat='{}Дата: {0:dd.MM.yyyy} Время: {0:HH:mm}'}" FontSize="12"/>
-                                        <TextBlock Text="{Binding User1.FIO, StringFormat='Мастер: {0}'}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                        <TextBlock Text="{Binding Status, StringFormat='Статус: {0}'}" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                                        <TextBlock Text="{Binding AppointmentDate, StringFormat='Дата: {0:dd.MM.yyyy HH:mm}'}" FontSize="12" Foreground="{DynamicResource MutedTextBrush}"/>
                                     </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Service.Price, StringFormat={}{0:N0} ₽}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
-                <TextBlock x:Name="HistoryAppointmentText" Text="История оказанных услуг" Visibility="Collapsed"></TextBlock>
-                <ListView x:Name="HistoryAppointmentList" Background="Transparent" BorderThickness="0" Visibility="Collapsed">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,5" Padding="15">
-                                <Grid>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Service.Name}"></TextBlock>
-                                        <TextBlock Text="{Binding Service.Price}"></TextBlock>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView> 
-                <Button x:Name="ButtonBack" Content="Вернуться в каталог" Click="Back_Click" Margin="0,20,0,20" Height="40" Background="{DynamicResource PrimaryButtonBrush}" Foreground="White"/>
+
+                <Button x:Name="ButtonBack" Style="{StaticResource PrimaryButtonStyle}" Content="Вернуться в каталог" Click="Back_Click" Margin="0,20,0,20" Height="40"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>

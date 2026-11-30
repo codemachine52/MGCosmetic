@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace Anastasia423WPF.Windows
 {
@@ -11,19 +12,32 @@ namespace Anastasia423WPF.Windows
         {
             InitializeComponent();
             _selectedUser = user;
-            StatusBox.Text = _selectedUser.Status; // Загружаем текущий статус
+
+            foreach (ComboBoxItem item in StatusCombo.Items)
+            {
+                if (string.Equals(item.Content.ToString(), _selectedUser.Status, StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusCombo.SelectedItem = item;
+                    break;
+                }
+            }
+
+            if (StatusCombo.SelectedItem == null)
+            {
+                StatusCombo.SelectedIndex = 0;
+            }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(StatusBox.Text))
+            var selected = StatusCombo.SelectedItem as ComboBoxItem;
+            if (selected == null)
             {
-                MessageBox.Show("Введите статус!");
+                MessageBox.Show("Выберите статус!");
                 return;
             }
 
-            // Обновляем статус пользователя
-            _selectedUser.Status = StatusBox.Text;
+            _selectedUser.Status = selected.Content.ToString();
 
             try
             {

@@ -3,32 +3,33 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Title="Наши услуги">
     <Grid Background="{DynamicResource PageBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <ListView x:Name="ServicesList" Margin="20" Background="Transparent" BorderThickness="0">
+        <ListView x:Name="ServicesList" Grid.Row="0" Margin="20,20,20,10" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,5" Padding="15">
-                        <Grid Width="700">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}" CornerRadius="10" Margin="0,4" Padding="15">
+                        <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold"/>
-                            </StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap"/>
 
-                            <TextBlock Grid.Column="1" Text="{Binding Price, StringFormat={}{0} ₽}" VerticalAlignment="Center" FontSize="18" Margin="20,0"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Price, StringFormat={}{0:N0} ₽}" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="20,0"/>
 
-                            <Button Grid.Column="2" Content="Записаться" Padding="10,5" Background="{DynamicResource PrimaryButtonBrush}" Foreground="White" Click="Book_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource PrimaryButtonStyle}" Content="Записаться" Padding="14,6" Click="Book_Click"/>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <Button x:Name="Back" Grid.Row="2" Width="100" Height="35" FontSize="20" Background="{DynamicResource AccentButtonBrush}" 
-FontWeight="Thin" Foreground="White" HorizontalAlignment="Left" Margin="30,0,0,20" Click="Back_Click" VerticalAlignment="Bottom">Назад</Button>
 
+        <Button x:Name="Back" Style="{StaticResource AccentButtonStyle}" Grid.Row="1" Width="110" Height="36" FontSize="18" HorizontalAlignment="Left" Margin="25,5,0,20" Click="Back_Click">Назад</Button>
     </Grid>
 </Page>

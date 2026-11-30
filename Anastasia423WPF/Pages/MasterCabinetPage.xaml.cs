@@ -1,9 +1,7 @@
-﻿using System;
-using Anastasia423WPF.Model;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using Anastasia423WPF.Model;
 
 namespace Anastasia423WPF.Pages
 {
@@ -22,7 +20,6 @@ namespace Anastasia423WPF.Pages
 
         private void LoadServiceTypes()
         {
-            // Получаем только те типы услуг, которые есть в записях у этого мастера
             var types = Core.Context.Apointment
                 .Where(a => a.MasterID == _master.ID)
                 .Select(a => a.Service)
@@ -37,7 +34,6 @@ namespace Anastasia423WPF.Pages
             var query = Core.Context.Apointment
                 .Where(a => a.MasterID == _master.ID && a.Status != "Выполнено" && a.Status != "Отменен");
 
-            // Если выбран конкретный тип услуги в ComboBox
             if (ServiceTypeCombo.SelectedItem is Service selectedService)
             {
                 query = query.Where(a => a.ServiceID == selectedService.ID);
@@ -48,7 +44,7 @@ namespace Anastasia423WPF.Pages
 
         private void Done_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as Button).DataContext is Apointment apt)
+            if ((sender as Button)?.DataContext is Apointment apt)
             {
                 apt.Status = "Выполнено";
                 Core.Context.SaveChanges();
@@ -59,7 +55,7 @@ namespace Anastasia423WPF.Pages
 
         private void ServiceTypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            RefreshData(); // Перегружаем список при выборе типа
+            RefreshData();
         }
 
         private void ResetFilter_Click(object sender, RoutedEventArgs e)
@@ -71,6 +67,7 @@ namespace Anastasia423WPF.Pages
         private void ExitButton_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmationHelper.ConfirmLogout(Window.GetWindow(this))) return;
+            ShoppingCart.UnloadCurrentUser();
             NavigationService.Navigate(new AuthPage());
         }
 
