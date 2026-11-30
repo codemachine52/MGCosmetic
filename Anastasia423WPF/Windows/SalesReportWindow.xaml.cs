@@ -2,13 +2,13 @@
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
-using Excel = Microsoft.Office.Interop.Excel;
-using Word = Microsoft.Office.Interop.Word;
 using WFC = System.Windows.Forms.DataVisualization.Charting;
 using Drawing = System.Drawing;
 
@@ -21,24 +21,47 @@ namespace Anastasia423WPF.Windows
         public decimal Revenue { get; set; }
     }
 
+    public class StockRow
+    {
+        public int ID { get; set; }
+        public string Name { get; set; }
+        public decimal Price { get; set; }
+        public double Discount { get; set; }
+        public int Quantity { get; set; }
+        public decimal TotalValue => Price * (1 - (decimal)Discount / 100) * Quantity;
+    }
+
     public partial class SalesReportWindow : Window
     {
         private List<SalesRow> _rows = new List<SalesRow>();
+        private List<StockRow> _stockRows = new List<StockRow>();
+        private bool _stockReady;
 
         public SalesReportWindow()
         {
             InitializeComponent();
+            StockFilterCombo.SelectedIndex = 0;
+            _stockReady = true;
+
             LoadReport();
+            LoadStockReport();
         }
 
-        // ---------- ДАННЫЕ ----------
+        // ---------- ПРОДАЖИ ЗА ПЕРИОД ----------
 
         private void LoadReport()
         {
+            if (FromPicker.SelectedDate.HasValue && ToPicker.SelectedDate.HasValue &&
+                FromPicker.SelectedDate.Value > ToPicker.SelectedDate.Value)
+            {
+                MessageBox.Show("Дата начала периода не может быть позже даты окончания!", "Ошибка периода",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             DateTime from = FromPicker.SelectedDate ?? new DateTime(2000, 1, 1);
             DateTime to = (ToPicker.SelectedDate ?? new DateTime(2100, 1, 1)).AddDays(1);
 
-            // Продажей считаем выданные заказы
             var lines = Core.Context.Product_Order
                 .Include(po => po.Product)
                 .Include(po => po.Order)
@@ -61,6 +84,10 @@ namespace Anastasia423WPF.Windows
             SalesGrid.ItemsSource = _rows;
             TotalText.Text = $"Итого: {_rows.Sum(r => r.Quantity)} шт. на сумму {_rows.Sum(r => r.Revenue):N2} руб.";
 
+            if (ChartHost.Child is IDisposable oldChart)
+            {
+                oldChart.Dispose();
+            }
             ChartHost.Child = BuildChart(_rows.Take(10).ToList(), 0, 0);
         }
 
@@ -81,14 +108,75 @@ namespace Anastasia423WPF.Windows
             LoadReport();
         }
 
+        // ---------- СКЛАДСКИЕ ОСТАТКИ ----------
+
+        private void LoadStockReport()
+        {
+            if (!_stockReady) return;
+
+            var products = Core.Context.Product
+                .AsNoTracking()
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.ID)
+                .ToList();
+
+            int filterIdx = StockFilterCombo.SelectedIndex;
+            if (filterIdx == 1)
+            {
+                products = products.Where(p => p.Quantity <= 5).ToList();
+            }
+            else if (filterIdx == 2)
+            {
+                products = products.Where(p => p.Quantity == 0).ToList();
+            }
+
+            if (!string.IsNullOrWhiteSpace(StockSearchBox.Text))
+            {
+                string query = StockSearchBox.Text.Trim().ToLower();
+                products = products.Where(p => p.Name != null && p.Name.ToLower().Contains(query)).ToList();
+            }
+
+            _stockRows = products.Select(p => new StockRow
+            {
+                ID = p.ID,
+                Name = p.Name,
+                Price = p.Price,
+                Discount = p.Discount,
+                Quantity = p.Quantity
+            }).ToList();
+
+            StockGrid.ItemsSource = _stockRows;
+            StockTotalText.Text =
+                $"Позиций: {_stockRows.Count}   |   Всего на складе: {_stockRows.Sum(r => r.Quantity)} шт.   |   Стоимость остатков (со скидкой): {_stockRows.Sum(r => r.TotalValue):N2} руб.";
+        }
+
+        private string StockFilterLabel()
+        {
+            return (StockFilterCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Все товары";
+        }
+
+        private void StockFilter_Changed(object sender, SelectionChangedEventArgs e) => LoadStockReport();
+
+        private void StockSearch_TextChanged(object sender, TextChangedEventArgs e) => LoadStockReport();
+
+        private void RefreshStock_Click(object sender, RoutedEventArgs e) => LoadStockReport();
+
+        private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
         // ---------- ДИАГРАММА ----------
 
-        // width/height = 0 -> диаграмма заполняет контейнер, иначе фиксированный размер (для картинки в Word)
         private WFC.Chart BuildChart(List<SalesRow> data, int width, int height)
         {
             var chart = new WFC.Chart { BackColor = Drawing.Color.White };
-            if (width > 0) { chart.Width = width; chart.Height = height; }
-            else chart.Dock = System.Windows.Forms.DockStyle.Fill;
+            if (width > 0)
+            {
+                chart.Width = width;
+                chart.Height = height;
+            }
+            else
+            {
+                chart.Dock = System.Windows.Forms.DockStyle.Fill;
+            }
 
             var area = new WFC.ChartArea("main");
             area.AxisX.Interval = 1;
@@ -104,38 +192,76 @@ namespace Anastasia423WPF.Windows
                 ChartType = WFC.SeriesChartType.Column,
                 IsValueShownAsLabel = true,
                 LabelFormat = "N0",
-                Color = Drawing.Color.Crimson
+                Color = Drawing.Color.FromArgb(133, 60, 70)
             };
             foreach (var r in data)
             {
-                string name = r.ProductName.Length > 18 ? r.ProductName.Substring(0, 18) + "…" : r.ProductName;
+                string name = r.ProductName.Length > 18 ? r.ProductName.Substring(0, 18) + "..." : r.ProductName;
                 series.Points.AddXY(name, (double)r.Revenue);
             }
             chart.Series.Add(series);
             return chart;
         }
 
-        // ---------- ЭКСПОРТ В EXCEL ----------
+        // ---------- ОБЩИЕ КНОПКИ ЭКСПОРТА ----------
 
         private void ExportExcel_Click(object sender, RoutedEventArgs e)
         {
-            if (_rows.Count == 0) { MessageBox.Show("Нет данных для экспорта."); return; }
+            if (ReportsTab.SelectedIndex == 0)
+                ExportSalesToExcel();
+            else
+                ExportStockToExcel();
+        }
+
+        private void ExportWord_Click(object sender, RoutedEventArgs e)
+        {
+            if (ReportsTab.SelectedIndex == 0)
+                ExportSalesToWord();
+            else
+                ExportStockToWord();
+        }
+
+        // ---------- ЭКСПОРТ ПРОДАЖ В EXCEL ----------
+
+        private void ExportSalesToExcel()
+        {
+            if (_rows.Count == 0)
+            {
+                MessageBox.Show("Нет данных для экспорта (выданных заказов за выбранный период нет).");
+                return;
+            }
+
+            System.Type excelType = System.Type.GetTypeFromProgID("Excel.Application");
+            if (excelType == null)
+            {
+                MessageBox.Show("На компьютере не найден Microsoft Excel.", "Ошибка экспорта",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             var dlg = new SaveFileDialog
             {
                 Filter = "Excel (*.xlsx)|*.xlsx",
                 FileName = $"Продажи_{DateTime.Now:yyyy-MM-dd}.xlsx"
             };
-            if (dlg.ShowDialog() != true) return;
+            if (dlg.ShowDialog(this) != true) return;
 
-            Excel.Application app = null;
-            Excel.Workbook wb = null;
+            CultureInfo oldCulture = Thread.CurrentThread.CurrentCulture;
+            dynamic app = null;
+            dynamic wb = null;
             bool saved = false;
+            string errorMessage = null;
+
             try
             {
-                app = new Excel.Application { Visible = false, DisplayAlerts = false };
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+
+                app = Activator.CreateInstance(excelType);
+                app.Visible = false;
+                app.DisplayAlerts = false;
+
                 wb = app.Workbooks.Add();
-                Excel.Worksheet ws = (Excel.Worksheet)wb.Worksheets[1];
+                dynamic ws = wb.Worksheets[1];
                 ws.Name = "Продажи";
 
                 ws.Range["A1"].Value2 = "Отчёт по продажам товаров";
@@ -146,7 +272,7 @@ namespace Anastasia423WPF.Windows
                 ws.Range["A4"].Value2 = "Товар";
                 ws.Range["B4"].Value2 = "Количество, шт.";
                 ws.Range["C4"].Value2 = "Выручка, руб.";
-                Excel.Range head = ws.Range["A4", "C4"];
+                dynamic head = ws.Range["A4:C4"];
                 head.Font.Bold = true;
                 head.Interior.Color = Drawing.ColorTranslator.ToOle(Drawing.Color.LightGray);
 
@@ -163,79 +289,96 @@ namespace Anastasia423WPF.Windows
                 ws.Range["A" + r].Value2 = "Итого";
                 ws.Range["B" + r].Formula = $"=SUM(B5:B{last})";
                 ws.Range["C" + r].Formula = $"=SUM(C5:C{last})";
-                ws.Range["A" + r, "C" + r].Font.Bold = true;
+                ws.Range[$"A{r}:C{r}"].Font.Bold = true;
 
-                ws.Range["C5", "C" + r].NumberFormat = "#,##0.00";
-                ws.Range["A4", "C" + r].Borders.LineStyle = Excel.XlLineStyle.xlContinuous;
+                try { ws.Range[$"C5:C{r}"].NumberFormat = "#,##0.00"; } catch { }
+                ws.Range[$"A4:C{r}"].Borders.LineStyle = 1;
                 ws.Range["A:C"].EntireColumn.AutoFit();
 
-                // Диаграмма (топ-10)
                 int chartLast = Math.Min(last, 14);
-                Excel.Range anchor = ws.Range["E4"];
-                Excel.ChartObjects charts = (Excel.ChartObjects)ws.ChartObjects();
-                Excel.ChartObject co = charts.Add((double)anchor.Left, (double)anchor.Top, 520, 320);
-                Excel.Chart ch = co.Chart;
-                ch.ChartType = Excel.XlChartType.xlColumnClustered;
+                dynamic anchor = ws.Range["E4"];
+                dynamic charts = ws.ChartObjects();
+                dynamic co = charts.Add((double)anchor.Left, (double)anchor.Top, 520, 320);
+                dynamic ch = co.Chart;
+                ch.ChartType = 51;
 
-                Excel.SeriesCollection sc = (Excel.SeriesCollection)ch.SeriesCollection();
-                Excel.Series s = sc.NewSeries();
+                dynamic sc = ch.SeriesCollection();
+                dynamic s = sc.NewSeries();
                 s.Name = "Выручка, руб.";
-                s.Values = ws.Range["C5", "C" + chartLast];
-                s.XValues = ws.Range["A5", "A" + chartLast];
+                s.Values = ws.Range[$"C5:C{chartLast}"];
+                s.XValues = ws.Range[$"A5:A{chartLast}"];
                 ch.HasTitle = true;
                 ch.ChartTitle.Text = "Топ-10 товаров по выручке";
                 ch.HasLegend = false;
 
-                wb.SaveAs(dlg.FileName, Excel.XlFileFormat.xlOpenXMLWorkbook);
+                wb.SaveAs(dlg.FileName, 51);
                 saved = true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка экспорта в Excel: " + ex.Message);
+                errorMessage = ex.Message;
             }
             finally
             {
-                if (wb != null) { wb.Close(false); Marshal.ReleaseComObject(wb); }
-                if (app != null) { app.Quit(); Marshal.ReleaseComObject(app); }
+                if (wb != null) { try { wb.Close(false); } catch { } wb = null; }
+                if (app != null) { try { app.Quit(); } catch { } app = null; }
+                Thread.CurrentThread.CurrentCulture = oldCulture;
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
             }
 
-            if (saved) AskOpen(dlg.FileName);
+            FinishExport(saved, errorMessage, dlg.FileName, "Excel");
         }
 
-        // ---------- ЭКСПОРТ В WORD ----------
+        // ---------- ЭКСПОРТ ПРОДАЖ В WORD ----------
 
-        private void ExportWord_Click(object sender, RoutedEventArgs e)
+        private void ExportSalesToWord()
         {
-            if (_rows.Count == 0) { MessageBox.Show("Нет данных для экспорта."); return; }
+            if (_rows.Count == 0)
+            {
+                MessageBox.Show("Нет данных для экспорта (выданных заказов за выбранный период нет).");
+                return;
+            }
+
+            System.Type wordType = System.Type.GetTypeFromProgID("Word.Application");
+            if (wordType == null)
+            {
+                MessageBox.Show("На компьютере не найден Microsoft Word.", "Ошибка экспорта",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             var dlg = new SaveFileDialog
             {
                 Filter = "Word (*.docx)|*.docx",
                 FileName = $"Продажи_{DateTime.Now:yyyy-MM-dd}.docx"
             };
-            if (dlg.ShowDialog() != true) return;
+            if (dlg.ShowDialog(this) != true) return;
 
-            // Картинка диаграммы для вставки в документ
             string img = Path.Combine(Path.GetTempPath(), "sales_chart.png");
             using (var chart = BuildChart(_rows.Take(10).ToList(), 900, 450))
+            {
                 chart.SaveImage(img, WFC.ChartImageFormat.Png);
+            }
 
-            Word.Application app = null;
-            Word.Document doc = null;
+            dynamic app = null;
+            dynamic doc = null;
             bool saved = false;
+            string errorMessage = null;
+
             try
             {
-                app = new Word.Application { Visible = false };
+                app = Activator.CreateInstance(wordType);
+                app.Visible = false;
                 doc = app.Documents.Add();
-                Word.Selection sel = app.Selection;
+                dynamic sel = app.Selection;
 
-                WriteLine(sel, "Отчёт по продажам товаров", 16, true, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                WriteLine(sel, "Период: " + PeriodText(), 12, false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                WriteLine(sel, "Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"), 12, false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                WriteLine(sel, "", 12, false, Word.WdParagraphAlignment.wdAlignParagraphLeft);
+                WriteLine(sel, "Отчёт по продажам товаров", 16, true, 1);
+                WriteLine(sel, "Период: " + PeriodText(), 12, false, 1);
+                WriteLine(sel, "Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"), 12, false, 1);
+                WriteLine(sel, "", 12, false, 0);
 
-                // Таблица
-                Word.Table tbl = doc.Tables.Add(sel.Range, _rows.Count + 2, 3);
+                dynamic tbl = doc.Tables.Add(sel.Range, _rows.Count + 2, 3);
                 tbl.Borders.Enable = 1;
                 tbl.Range.Font.Size = 11;
 
@@ -256,35 +399,226 @@ namespace Anastasia423WPF.Windows
                 tbl.Cell(lastRow, 3).Range.Text = _rows.Sum(r => r.Revenue).ToString("N2");
                 tbl.Rows[lastRow].Range.Font.Bold = 1;
 
-                // Диаграмма после таблицы
-                sel.EndKey(Word.WdUnits.wdStory);
-                WriteLine(sel, "", 12, false, Word.WdParagraphAlignment.wdAlignParagraphLeft);
-                WriteLine(sel, "Диаграмма: топ-10 товаров по выручке", 12, true, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                sel.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                Word.InlineShape pic = sel.InlineShapes.AddPicture(img);
+                sel.EndKey(6);
+                WriteLine(sel, "", 12, false, 0);
+                WriteLine(sel, "Диаграмма: топ-10 товаров по выручке", 12, true, 1);
+                sel.ParagraphFormat.Alignment = 1;
+                dynamic pic = sel.InlineShapes.AddPicture(img);
                 pic.Width = 450f;
                 pic.Height = 225f;
 
                 doc.Content.Font.Name = "Times New Roman";
 
-                doc.SaveAs2(dlg.FileName, Word.WdSaveFormat.wdFormatXMLDocument);
+                doc.SaveAs2(dlg.FileName, 12);
                 saved = true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка экспорта в Word: " + ex.Message);
+                errorMessage = ex.Message;
             }
             finally
             {
-                if (doc != null) { ((Word._Document)doc).Close(false); Marshal.ReleaseComObject(doc); }
-                if (app != null) { ((Word._Application)app).Quit(false); Marshal.ReleaseComObject(app); }
+                if (doc != null) { try { doc.Close(false); } catch { } doc = null; }
+                if (app != null) { try { app.Quit(false); } catch { } app = null; }
                 try { File.Delete(img); } catch { }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
             }
 
-            if (saved) AskOpen(dlg.FileName);
+            FinishExport(saved, errorMessage, dlg.FileName, "Word");
         }
 
-        private static void WriteLine(Word.Selection sel, string text, int size, bool bold, Word.WdParagraphAlignment align)
+        // ---------- ЭКСПОРТ СКЛАДСКИХ ОСТАТКОВ В EXCEL ----------
+
+        private void ExportStockToExcel()
+        {
+            if (_stockRows.Count == 0)
+            {
+                MessageBox.Show("Нет товаров для экспорта по выбранному фильтру.");
+                return;
+            }
+
+            System.Type excelType = System.Type.GetTypeFromProgID("Excel.Application");
+            if (excelType == null)
+            {
+                MessageBox.Show("На компьютере не найден Microsoft Excel.", "Ошибка экспорта",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Excel (*.xlsx)|*.xlsx",
+                FileName = $"Остатки_{DateTime.Now:yyyy-MM-dd}.xlsx"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            CultureInfo oldCulture = Thread.CurrentThread.CurrentCulture;
+            dynamic app = null;
+            dynamic wb = null;
+            bool saved = false;
+            string errorMessage = null;
+
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+
+                app = Activator.CreateInstance(excelType);
+                app.Visible = false;
+                app.DisplayAlerts = false;
+
+                wb = app.Workbooks.Add();
+                dynamic ws = wb.Worksheets[1];
+                ws.Name = "Складские остатки";
+
+                ws.Range["A1"].Value2 = "Складские остатки товаров";
+                ws.Range["A1"].Font.Bold = true;
+                ws.Range["A1"].Font.Size = 14;
+                ws.Range["A2"].Value2 = $"По состоянию на {DateTime.Now:dd.MM.yyyy HH:mm} ({StockFilterLabel()})";
+
+                ws.Range["A4"].Value2 = "Код товара";
+                ws.Range["B4"].Value2 = "Наименование товара";
+                ws.Range["C4"].Value2 = "Цена, руб.";
+                ws.Range["D4"].Value2 = "Скидка, %";
+                ws.Range["E4"].Value2 = "В наличии, шт.";
+                dynamic head = ws.Range["A4:E4"];
+                head.Font.Bold = true;
+                head.Interior.Color = Drawing.ColorTranslator.ToOle(Drawing.Color.LightGray);
+
+                int r = 5;
+                foreach (var row in _stockRows)
+                {
+                    ws.Range["A" + r].Value2 = row.ID;
+                    ws.Range["B" + r].Value2 = row.Name;
+                    ws.Range["C" + r].Value2 = (double)row.Price;
+                    ws.Range["D" + r].Value2 = row.Discount;
+                    ws.Range["E" + r].Value2 = row.Quantity;
+                    r++;
+                }
+                int last = r - 1;
+
+                ws.Range["A" + r].Value2 = "Итого";
+                ws.Range["B" + r].Value2 = $"Позиций: {_stockRows.Count}";
+                ws.Range["E" + r].Formula = $"=SUM(E5:E{last})";
+                ws.Range[$"A{r}:E{r}"].Font.Bold = true;
+
+                try { ws.Range[$"C5:C{last}"].NumberFormat = "#,##0"; } catch { }
+                ws.Range[$"A4:E{r}"].Borders.LineStyle = 1;
+                ws.Range["A:E"].EntireColumn.AutoFit();
+
+                wb.SaveAs(dlg.FileName, 51);
+                saved = true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+            }
+            finally
+            {
+                if (wb != null) { try { wb.Close(false); } catch { } wb = null; }
+                if (app != null) { try { app.Quit(); } catch { } app = null; }
+                Thread.CurrentThread.CurrentCulture = oldCulture;
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            FinishExport(saved, errorMessage, dlg.FileName, "Excel");
+        }
+
+        // ---------- ЭКСПОРТ СКЛАДСКИХ ОСТАТКОВ В WORD ----------
+
+        private void ExportStockToWord()
+        {
+            if (_stockRows.Count == 0)
+            {
+                MessageBox.Show("Нет товаров для экспорта по выбранному фильтру.");
+                return;
+            }
+
+            System.Type wordType = System.Type.GetTypeFromProgID("Word.Application");
+            if (wordType == null)
+            {
+                MessageBox.Show("На компьютере не найден Microsoft Word.", "Ошибка экспорта",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Word (*.docx)|*.docx",
+                FileName = $"Остатки_{DateTime.Now:yyyy-MM-dd}.docx"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            dynamic app = null;
+            dynamic doc = null;
+            bool saved = false;
+            string errorMessage = null;
+
+            try
+            {
+                app = Activator.CreateInstance(wordType);
+                app.Visible = false;
+                doc = app.Documents.Add();
+                dynamic sel = app.Selection;
+
+                WriteLine(sel, "Складские остатки товаров", 16, true, 1);
+                WriteLine(sel, $"По состоянию на {DateTime.Now:dd.MM.yyyy HH:mm} ({StockFilterLabel()})", 12, false, 1);
+                WriteLine(sel, "", 12, false, 0);
+
+                dynamic tbl = doc.Tables.Add(sel.Range, _stockRows.Count + 2, 5);
+                tbl.Borders.Enable = 1;
+                tbl.Range.Font.Size = 11;
+
+                tbl.Cell(1, 1).Range.Text = "Код товара";
+                tbl.Cell(1, 2).Range.Text = "Наименование товара";
+                tbl.Cell(1, 3).Range.Text = "Цена, руб.";
+                tbl.Cell(1, 4).Range.Text = "Скидка, %";
+                tbl.Cell(1, 5).Range.Text = "В наличии, шт.";
+                tbl.Rows[1].Range.Font.Bold = 1;
+
+                for (int i = 0; i < _stockRows.Count; i++)
+                {
+                    tbl.Cell(i + 2, 1).Range.Text = _stockRows[i].ID.ToString();
+                    tbl.Cell(i + 2, 2).Range.Text = _stockRows[i].Name;
+                    tbl.Cell(i + 2, 3).Range.Text = _stockRows[i].Price.ToString("N0");
+                    tbl.Cell(i + 2, 4).Range.Text = _stockRows[i].Discount.ToString();
+                    tbl.Cell(i + 2, 5).Range.Text = _stockRows[i].Quantity.ToString();
+                }
+
+                int lastRow = _stockRows.Count + 2;
+                tbl.Cell(lastRow, 1).Range.Text = "Итого";
+                tbl.Cell(lastRow, 2).Range.Text = $"Позиций: {_stockRows.Count}";
+                tbl.Cell(lastRow, 5).Range.Text = _stockRows.Sum(r => r.Quantity).ToString();
+                tbl.Rows[lastRow].Range.Font.Bold = 1;
+
+                sel.EndKey(6);
+                WriteLine(sel, "", 12, false, 0);
+                WriteLine(sel, $"Общая стоимость остатков (со скидкой): {_stockRows.Sum(r => r.TotalValue):N2} руб.", 12, true, 0);
+
+                doc.Content.Font.Name = "Times New Roman";
+
+                doc.SaveAs2(dlg.FileName, 12);
+                saved = true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+            }
+            finally
+            {
+                if (doc != null) { try { doc.Close(false); } catch { } doc = null; }
+                if (app != null) { try { app.Quit(false); } catch { } app = null; }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            FinishExport(saved, errorMessage, dlg.FileName, "Word");
+        }
+
+        // ---------- ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ----------
+
+        private static void WriteLine(dynamic sel, string text, int size, bool bold, int align)
         {
             sel.ParagraphFormat.Alignment = align;
             sel.Font.Size = size;
@@ -293,10 +627,20 @@ namespace Anastasia423WPF.Windows
             sel.TypeParagraph();
         }
 
-        private void AskOpen(string path)
+        private void FinishExport(bool saved, string errorMessage, string path, string targetName)
         {
-            if (MessageBox.Show("Файл сохранён. Открыть его?", "Экспорт", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            if (errorMessage != null)
+            {
+                MessageBox.Show($"Ошибка экспорта в {targetName}: " + errorMessage, "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            else if (saved)
+            {
+                if (MessageBox.Show("Файл сохранён. Открыть его?", "Экспорт", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                }
+            }
         }
     }
 }

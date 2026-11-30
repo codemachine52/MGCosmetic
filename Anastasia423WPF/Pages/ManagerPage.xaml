@@ -38,6 +38,7 @@
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10">
                         <Button Style="{StaticResource ThemedButton}" Content="Просмотреть состав" Width="160" Height="34" Margin="5" Click="ViewDetails_Click"/>
                         <Button Style="{StaticResource PrimaryButtonStyle}" Content="Выдать заказ" Width="150" Height="34" Margin="5" Click="IssueOrderBtn_Click"/>
+                        <Button Style="{StaticResource AccentButtonStyle}" Content="Отчёты" Width="170" Height="34" Margin="5" Click="SalesReport_Click"/>
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -69,7 +70,8 @@
             </TabItem>
         </TabControl>
 
-        <Button x:Name="ManagerProfilBut" Grid.Row="0" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Height="30" Padding="14,4" Margin="0,10,15,0" Content="Профиль" Click="ManagerProfilBut_Click"/>
+        <Button x:Name="ManagerProfilBut" Grid.Row="0" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Height="30" Padding="14,4" Margin="0,10,15,0" Content="Профиль" Click="ManagerProfilBut_Click"/>
 
         <Grid Grid.Row="1" Margin="15,0,15,15">
             <Button x:Name="ExitButton" Style="{StaticResource AccentButtonStyle}" Content="К товарам" HorizontalAlignment="Left" FontSize="15" Width="140" Height="36" Click="ExitButton_Click"/>

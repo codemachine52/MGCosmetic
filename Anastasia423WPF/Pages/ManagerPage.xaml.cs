@@ -198,5 +198,11 @@ namespace Anastasia423WPF.Pages
         {
             NavigationService.Navigate(new ProfilePage(_currentUser));
         }
+
+        private void SalesReport_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new SalesReportWindow { Owner = Window.GetWindow(this) };
+            win.ShowDialog();
+        }
     }
 }
