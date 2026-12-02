@@ -36,6 +36,7 @@ namespace Anastasia423WPF
         public virtual DbSet<Supplier> Supplier { get; set; }
         public virtual DbSet<SupplyOrder> SupplyOrder { get; set; }
         public virtual DbSet<SupplyOrder_Product> SupplyOrder_Product { get; set; }
+        public virtual DbSet<sysdiagrams> sysdiagrams { get; set; }
         public virtual DbSet<Type> Type { get; set; }
         public virtual DbSet<User> User { get; set; }
     }
