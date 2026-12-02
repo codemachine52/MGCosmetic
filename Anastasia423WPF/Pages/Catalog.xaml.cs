@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -55,46 +56,61 @@ namespace Anastasia423WPF.Pages
             SortCombo.Items.Add("По оценке (Сначала высокие)");
             SortCombo.Items.Add("По оценке (Сначала низкие)");
             SortCombo.SelectedIndex = 0;
+            try
+            {
+                var types = Core.Context.Type.ToList();
+                types.Insert(0, new Type { ID = 0, Name = "Все типы" });
+                TypeCombo.ItemsSource = types;
+                TypeCombo.SelectedIndex = 0;
 
-            var types = Core.Context.Type.ToList();
-            types.Insert(0, new Type { ID = 0, Name = "Все типы" });
-            TypeCombo.ItemsSource = types;
-            TypeCombo.SelectedIndex = 0;
-
-            var manufs = Core.Context.Manufacturer.ToList();
-            manufs.Insert(0, new Manufacturer { ID = 0, Name = "Все производители" });
-            ManufCombo.ItemsSource = manufs;
-            ManufCombo.SelectedIndex = 0;
+                var manufs = Core.Context.Manufacturer.ToList();
+                manufs.Insert(0, new Manufacturer { ID = 0, Name = "Все производители" });
+                ManufCombo.ItemsSource = manufs;
+                ManufCombo.SelectedIndex = 0;
+            }
+            catch(Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки данных из БД: {ex.Message}", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
         }
 
         private void UpdateProducts()
         {
             if (!_filtersLoaded) return;
 
-            var currentProducts = Core.Context.Product.Where(p => p.IsActive).ToList();
-
-            if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+            try
             {
-                string query = SearchBox.Text.Trim().ToLower();
-                currentProducts = currentProducts.Where(p => p.Name != null && p.Name.ToLower().Contains(query)).ToList();
-            }
+                var currentProducts = Core.Context.Product.Where(p => p.IsActive).ToList();
 
-            if (TypeCombo.SelectedIndex > 0 && TypeCombo.SelectedItem is Type selectedType)
+                if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+                {
+                    string query = SearchBox.Text.Trim().ToLower();
+                    currentProducts = currentProducts.Where(p => p.Name != null && p.Name.ToLower().Contains(query)).ToList();
+                }
+
+                if (TypeCombo.SelectedIndex > 0 && TypeCombo.SelectedItem is Type selectedType)
+                {
+                    currentProducts = currentProducts.Where(p => p.TypeID == selectedType.ID).ToList();
+                }
+
+                if (ManufCombo.SelectedIndex > 0 && ManufCombo.SelectedItem is Manufacturer selectedManuf)
+                {
+                    currentProducts = currentProducts.Where(p => p.ManufacturerID == selectedManuf.ID).ToList();
+                }
+
+                if (SortCombo.SelectedIndex == 1)
+                    currentProducts = currentProducts.OrderByDescending(p => p.Rating).ToList();
+                else if (SortCombo.SelectedIndex == 2)
+                    currentProducts = currentProducts.OrderBy(p => p.Rating).ToList();
+
+                ProductsList.ItemsSource = currentProducts;
+            }
+            catch (Exception ex)
             {
-                currentProducts = currentProducts.Where(p => p.TypeID == selectedType.ID).ToList();
+                MessageBox.Show($"Ошибка загрузки данных из БД: {ex.Message}", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
             }
-
-            if (ManufCombo.SelectedIndex > 0 && ManufCombo.SelectedItem is Manufacturer selectedManuf)
-            {
-                currentProducts = currentProducts.Where(p => p.ManufacturerID == selectedManuf.ID).ToList();
-            }
-
-            if (SortCombo.SelectedIndex == 1)
-                currentProducts = currentProducts.OrderByDescending(p => p.Rating).ToList();
-            else if (SortCombo.SelectedIndex == 2)
-                currentProducts = currentProducts.OrderBy(p => p.Rating).ToList();
-
-            ProductsList.ItemsSource = currentProducts;
         }
 
         private void Filter_Changed(object sender, SelectionChangedEventArgs e) => UpdateProducts();

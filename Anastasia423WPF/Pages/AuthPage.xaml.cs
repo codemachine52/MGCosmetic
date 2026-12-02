@@ -1,5 +1,6 @@
-﻿using Anastasia423WPF.Windows;
-using Anastasia423WPF.Model;
+﻿using Anastasia423WPF.Model;
+using Anastasia423WPF.Windows;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -30,7 +31,19 @@ namespace Anastasia423WPF.Pages
 
         private void Back_Click(object sender, RoutedEventArgs e)
         {
-            NavigationService.Navigate(new Catalog());
+            try
+            {
+                if (!Core.Context.Database.Exists())
+                {
+                    MessageBox.Show($"Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+                NavigationService.Navigate(new Catalog());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки данных из БД: {ex.Message}", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void Registr_Click(object sender, RoutedEventArgs e)
@@ -40,6 +53,18 @@ namespace Anastasia423WPF.Pages
 
         private void Enter_Click(object sender, RoutedEventArgs e)
         {
+            try
+            {
+                if (!Core.Context.Database.Exists())
+                {
+                    MessageBox.Show($"Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки данных из БД: {ex.Message}", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             string login = LoginText.Text.Trim();
 
             if (string.IsNullOrWhiteSpace(login))
@@ -64,8 +89,10 @@ namespace Anastasia423WPF.Pages
                     return;
                 }
 
-                ShoppingCart.LoadForUser(user.ID);
-
+                ShoppingCart.LoadForUser(user.ID);
+
+
+
                 MessageBox.Show("Успешный вход!", "Успешный вход", MessageBoxButton.OK, MessageBoxImage.Information);
                 if (user.RoleID == 2) // Мастер
                 {
