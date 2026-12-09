@@ -140,16 +140,15 @@ namespace Anastasia423WPF.Pages
 
         public bool AuthUser(string login, string password)
         {
+            if(string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
+            {
+                MessageBox.Show("Ошибка! Заполните все поля!", "Ошибка заполнения полей", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
             var usInDB = Core.Context.User.FirstOrDefault(u => u.Login == login);
             if (usInDB == null)
             {
                 MessageBox.Show("Пользователь с таким логином не найден!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
-                return false;
-            }
-
-            if (string.IsNullOrEmpty(password))
-            {
-                MessageBox.Show("Введите пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
@@ -161,7 +160,7 @@ namespace Anastasia423WPF.Pages
 
             // Неверный пароль — запоминаем попытку (после 3-й понадобится капча)
             LoginAttemptTracker.RegisterFailure(login);
-            MessageBox.Show("Введён неверный пароль! Проверьте правильность логина и пароля.", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Введён неверный пароль! Проверьте правильность введенных данных", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
 

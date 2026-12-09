@@ -31,7 +31,7 @@ namespace Anastasia423WPF.Pages
             // Валидация
             if (ComboMasters.SelectedItem == null || DatePick.SelectedDate == null)
             {
-                MessageBox.Show("Пожалуйста, выберите мастера и дату записи!");
+                MessageBox.Show("Пожалуйста, выберите мастера и дату записи!", "Ошибка записи", MessageBoxButton.OK, MessageBoxImage.Error); ;
                 return;
             }
 

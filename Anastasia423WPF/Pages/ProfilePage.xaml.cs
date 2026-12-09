@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,6 +10,8 @@ namespace Anastasia423WPF.Pages
 {
     public partial class ProfilePage : Page
     {
+        private List<Apointment> _apointments = Core.Context?.Apointment.ToList();
+        private List<Order> _orders = Core.Context?.Order.ToList();
         private User _currentUser;
 
         public ProfilePage(User user)
@@ -24,20 +27,35 @@ namespace Anastasia423WPF.Pages
         {
             if (_currentUser.RoleID == 1)
             {
-                OrderHistoryText.Visibility = Visibility.Visible;
-                OrdersList.Visibility = Visibility.Visible;
-                AppointmentText.Visibility = Visibility.Visible;
-                AppointmentsList.Visibility = Visibility.Visible;
-
-                OrdersList.ItemsSource = Core.Context.Order
-                    .Where(o => o.ClientID == _currentUser.ID)
-                    .OrderByDescending(o => o.OrderDate)
-                    .ToList();
-
-                AppointmentsList.ItemsSource = Core.Context.Apointment
+                if (_apointments.Where(ap => ap.ClientID == _currentUser.ID).Any())
+                {
+                    AppointmentText.Visibility = Visibility.Visible;
+                    AppointmentsList.Visibility = Visibility.Visible;
+                    AppointmentsList.ItemsSource = _apointments
                     .Where(a => a.ClientID == _currentUser.ID)
                     .OrderByDescending(a => a.AppointmentDate)
                     .ToList();
+                }
+                else
+                {
+                    AppointmentText.Visibility = Visibility.Visible;
+                    AppointmentText.Text = "У вас пока не было записей";
+                }
+                if (_orders.Where(or => or.ClientID == _currentUser.ID).Any())
+                {
+                    OrderHistoryText.Visibility = Visibility.Visible;
+                    OrdersList.Visibility = Visibility.Visible;
+                    OrdersList.ItemsSource = Core.Context.Order
+                    .Where(o => o.ClientID == _currentUser.ID)
+                    .OrderByDescending(o => o.OrderDate)
+                    .ToList();
+                }
+                else
+                {
+                    OrderHistoryText.Visibility = Visibility.Visible;
+                    OrderHistoryText.Text = "У вас пока не было заказов";
+                }
+
             }
             if (_currentUser.RoleID == 2)
             {

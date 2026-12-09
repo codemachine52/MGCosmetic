@@ -45,9 +45,23 @@ namespace Anastasia423WPF.Pages
         private bool ValidateLogin()
         {
             string login = LoginText.Text.Trim();
+            bool isAllDigits = true;
             if (string.IsNullOrWhiteSpace(login))
             {
                 ShowError(LoginError, LoginText, "Логин не может быть пустым");
+                return false;
+            }
+
+            foreach (char c in login)
+            {
+                if (!char.IsDigit(c))
+                {
+                    isAllDigits = false;
+                }
+            }
+            if (isAllDigits)
+            {
+                ShowError(LoginError, LoginText, "Логин не может содержать только цифры! Придумайте другой.");
                 return false;
             }
 
@@ -153,7 +167,8 @@ namespace Anastasia423WPF.Pages
                 Core.Context.SaveChanges();
 
                 MessageBox.Show("Вы успешно зарегистрированы!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                ShoppingCart.LoadForUser(newUser.ID);
+                ShoppingCart.LoadForUser(newUser.ID);
+
                 NavigationService.Navigate(new Catalog(newUser));
             }
             catch (Exception ex)
