@@ -1,7 +1,7 @@
 ﻿<Window Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}" x:Class="Anastasia423WPF.Windows.DictionaryEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Редактирование записи"
+        Title="Редактирование записи" Icon="/Images/icon.png"
         Width="400"
         SizeToContent="Height"
         ResizeMode="NoResize"

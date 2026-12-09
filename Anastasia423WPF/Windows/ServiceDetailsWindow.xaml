@@ -1,7 +1,7 @@
 ﻿<Window Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}" x:Class="Anastasia423WPF.Windows.ServiceDetailsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Детали записи" Height="400" Width="450" WindowStartupLocation="CenterOwner">
+        Title="Детали записи" Height="400" Width="450" WindowStartupLocation="CenterOwner" Icon="/Images/icon.png">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

@@ -1,7 +1,7 @@
 ﻿<Window Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}" x:Class="Anastasia423WPF.Windows.CheckoutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Оформление заказа" Height="420" Width="500"
+        Title="Оформление заказа" Height="420" Width="500" Icon="/Images/icon.png"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
 
     <Grid Background="{DynamicResource PageBackgroundBrush}">
