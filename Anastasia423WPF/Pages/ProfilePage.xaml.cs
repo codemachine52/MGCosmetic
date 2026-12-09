@@ -10,8 +10,6 @@ namespace Anastasia423WPF.Pages
 {
     public partial class ProfilePage : Page
     {
-        private List<Apointment> _apointments = Core.Context?.Apointment.ToList();
-        private List<Order> _orders = Core.Context?.Order.ToList();
         private User _currentUser;
 
         public ProfilePage(User user)
@@ -27,48 +25,59 @@ namespace Anastasia423WPF.Pages
         {
             if (_currentUser.RoleID == 1)
             {
-                if (_apointments.Where(ap => ap.ClientID == _currentUser.ID).Any())
-                {
-                    AppointmentText.Visibility = Visibility.Visible;
-                    AppointmentsList.Visibility = Visibility.Visible;
-                    AppointmentsList.ItemsSource = _apointments
+                var clientAppointments = Core.Context.Apointment
                     .Where(a => a.ClientID == _currentUser.ID)
                     .OrderByDescending(a => a.AppointmentDate)
                     .ToList();
+
+                AppointmentText.Visibility = Visibility.Visible;
+                if (clientAppointments.Count > 0)
+                {
+                    AppointmentsList.Visibility = Visibility.Visible;
+                    AppointmentsList.ItemsSource = clientAppointments;
                 }
                 else
                 {
-                    AppointmentText.Visibility = Visibility.Visible;
                     AppointmentText.Text = "У вас пока не было записей";
                 }
-                if (_orders.Where(or => or.ClientID == _currentUser.ID).Any())
-                {
-                    OrderHistoryText.Visibility = Visibility.Visible;
-                    OrdersList.Visibility = Visibility.Visible;
-                    OrdersList.ItemsSource = Core.Context.Order
+
+                var clientOrders = Core.Context.Order
                     .Where(o => o.ClientID == _currentUser.ID)
                     .OrderByDescending(o => o.OrderDate)
                     .ToList();
+
+                OrderHistoryText.Visibility = Visibility.Visible;
+                if (clientOrders.Count > 0)
+                {
+                    OrdersList.Visibility = Visibility.Visible;
+                    OrdersList.ItemsSource = clientOrders;
                 }
                 else
                 {
-                    OrderHistoryText.Visibility = Visibility.Visible;
                     OrderHistoryText.Text = "У вас пока не было заказов";
                 }
-
             }
-            if (_currentUser.RoleID == 2)
+            else if (_currentUser.RoleID == 2)
             {
-                HistoryAppointmentText.Visibility = Visibility.Visible;
-                HistoryAppointmentList.Visibility = Visibility.Visible;
                 ButtonBack.Content = "Вернуться к записям";
 
-                HistoryAppointmentList.ItemsSource = Core.Context.Apointment
+                var masterAppointments = Core.Context.Apointment
                     .Where(a => a.MasterID == _currentUser.ID && a.Status == "Выполнено")
                     .OrderByDescending(a => a.AppointmentDate)
                     .ToList();
+
+                HistoryAppointmentText.Visibility = Visibility.Visible;
+                if (masterAppointments.Count > 0)
+                {
+                    HistoryAppointmentList.Visibility = Visibility.Visible;
+                    HistoryAppointmentList.ItemsSource = masterAppointments;
+                }
+                else
+                {
+                    HistoryAppointmentText.Text = "У вас пока не было выполненных услуг";
+                }
             }
-            if (_currentUser.RoleID == 3 || _currentUser.RoleID == 4)
+            else if (_currentUser.RoleID == 3 || _currentUser.RoleID == 4)
             {
                 ButtonBack.Content = "Вернуться к работе";
             }

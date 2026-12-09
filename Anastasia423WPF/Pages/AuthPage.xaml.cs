@@ -53,6 +53,13 @@ namespace Anastasia423WPF.Pages
 
         private void Enter_Click(object sender, RoutedEventArgs e)
         {
+            string login = LoginText.Text.Trim();
+            string password = PassText.Password;
+            if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
+            {
+                MessageBox.Show("Введите логин и пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
             try
             {
                 if (!Core.Context.Database.Exists())
@@ -64,12 +71,6 @@ namespace Anastasia423WPF.Pages
             catch (Exception ex)
             {
                 MessageBox.Show($"Ошибка загрузки данных из БД: {ex.Message}", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            string login = LoginText.Text.Trim();
-
-            if (string.IsNullOrWhiteSpace(login))
-            {
-                MessageBox.Show("Введите логин!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

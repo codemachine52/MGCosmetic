@@ -45,21 +45,26 @@ namespace Anastasia423WPF.Pages
         private bool ValidateLogin()
         {
             string login = LoginText.Text.Trim();
-            bool isAllDigits = true;
+            
             if (string.IsNullOrWhiteSpace(login))
             {
                 ShowError(LoginError, LoginText, "Логин не может быть пустым");
                 return false;
             }
-
+            bool hasLetter = false;
             foreach (char c in login)
             {
-                if (!char.IsDigit(c))
+                if (!char.IsLetterOrDigit(c))
                 {
-                    isAllDigits = false;
+                    ShowError(LoginError, LoginText, "Логин может содержать только буквы и цифры!");
+                    return false;
+                }
+                if(char.IsLetter(c))
+                {
+                    hasLetter = true;
                 }
             }
-            if (isAllDigits)
+            if (!hasLetter)
             {
                 ShowError(LoginError, LoginText, "Логин не может содержать только цифры! Придумайте другой.");
                 return false;
