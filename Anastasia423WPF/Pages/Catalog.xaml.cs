@@ -55,6 +55,10 @@ namespace Anastasia423WPF.Pages
             SortCombo.Items.Add("Без сортировки");
             SortCombo.Items.Add("По оценке (Сначала высокие)");
             SortCombo.Items.Add("По оценке (Сначала низкие)");
+            SortCombo.Items.Add("По цене (По возрастанию)");
+            SortCombo.Items.Add("По цене (По убыванию)");
+            SortCombo.Items.Add("По количеству (По возрастанию)");
+            SortCombo.Items.Add("По количеству (По убыванию)");
             SortCombo.SelectedIndex = 0;
             try
             {
@@ -103,6 +107,17 @@ namespace Anastasia423WPF.Pages
                     currentProducts = currentProducts.OrderByDescending(p => p.Rating).ToList();
                 else if (SortCombo.SelectedIndex == 2)
                     currentProducts = currentProducts.OrderBy(p => p.Rating).ToList();
+                else if (SortCombo.SelectedIndex == 3)
+                    currentProducts = currentProducts.OrderBy(p => p.PriceWithDiscount).ToList();
+                else if (SortCombo.SelectedIndex == 4)
+                    currentProducts = currentProducts.OrderByDescending(p => p.PriceWithDiscount).ToList();
+                else if (SortCombo.SelectedIndex == 5)
+                    currentProducts = currentProducts.OrderBy(p => p.Quantity).ToList();
+                else if (SortCombo.SelectedIndex == 6)
+                    currentProducts = currentProducts.OrderByDescending(p => p.Quantity).ToList();
+
+
+
 
                 ProductsList.ItemsSource = currentProducts;
             }
