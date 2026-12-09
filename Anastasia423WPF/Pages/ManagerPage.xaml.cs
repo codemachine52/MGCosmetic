@@ -21,8 +21,15 @@ namespace Anastasia423WPF.Pages
 
         private void LoadData()
         {
-            OrdersGrid.ItemsSource = Core.Context.Order.ToList();
-            AppointmentsGrid.ItemsSource = Core.Context.Apointment.ToList();
+            try
+            {
+                OrdersGrid.ItemsSource = Core.Context.Order.OrderByDescending(o => o.OrderDate).ToList();
+                AppointmentsGrid.ItemsSource = Core.Context.Apointment.OrderByDescending(a => a.AppointmentDate).ToList();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка при загрузке данных: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         // --- ЛОГИКА ЗАКАЗОВ ---
@@ -31,25 +38,53 @@ namespace Anastasia423WPF.Pages
         {
             if (OrdersGrid.SelectedItem is Order selectedOrder)
             {
-                if (selectedOrder.Status == "Выдан")
+                try
                 {
-                    MessageBox.Show("Заказ уже выдан!");
+                    Core.Context.Entry(selectedOrder).Reload();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Ошибка обновления данных заказа: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
-                var client = Core.Context.User.FirstOrDefault(u => u.ID == selectedOrder.ClientID);
+                if (selectedOrder.Status == "Выдан")
+                {
+                    MessageBox.Show("Заказ уже выдан!");
+                    LoadData();
+                    return;
+                }
+
+                if (selectedOrder.Status == "Отменен")
+                {
+                    MessageBox.Show("Невозможно выдать отменённый заказ!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var client = Core.Context.User.AsNoTracking().FirstOrDefault(u => u.ID == selectedOrder.ClientID);
                 if (client != null && client.Status == "Freeze")
                 {
                     MessageBox.Show("Невозможно выдать заказ: аккаунт клиента заморожен!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
-                selectedOrder.Status = "Выдан";
-                selectedOrder.ReceiveDate = DateTime.Now;
+                if (!ConfirmationHelper.Confirm($"Выдать заказ №{selectedOrder.ID} клиенту?", "Подтверждение выдачи", Window.GetWindow(this)))
+                    return;
 
-                Core.Context.SaveChanges();
-                MessageBox.Show("Заказ успешно выдан клиенту!");
-                LoadData();
+                try
+                {
+                    selectedOrder.Status = "Выдан";
+                    selectedOrder.ReceiveDate = DateTime.Now;
+
+                    Core.Context.SaveChanges();
+                    MessageBox.Show("Заказ успешно выдан клиенту!");
+                    LoadData();
+                }
+                catch (Exception ex)
+                {
+                    Core.Context.Entry(selectedOrder).Reload();
+                    MessageBox.Show("Ошибка при выдаче заказа: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
             else
             {
@@ -106,6 +141,15 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
+                Core.Context.Entry(selectedApt).Reload();
+
+                if (selectedApt.Status == "Выполнено" || selectedApt.Status == "Отменен")
+                {
+                    MessageBox.Show($"Нельзя редактировать запись со статусом «{selectedApt.Status}»!", "Запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    LoadData();
+                    return;
+                }
+
                 var editWin = new AppointmentEditWindow(selectedApt) { Owner = Window.GetWindow(this) };
 
                 if (editWin.ShowDialog() == true)
@@ -124,6 +168,7 @@ namespace Anastasia423WPF.Pages
                     }
                     catch (Exception ex)
                     {
+                        Core.Context.Entry(selectedApt).Reload();
                         MessageBox.Show("Ошибка при обновлении: " + ex.Message);
                     }
                 }
@@ -138,25 +183,37 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
+                Core.Context.Entry(selectedApt).Reload();
+
                 if (selectedApt.Status == "Отменен")
                 {
                     MessageBox.Show("Запись уже отменена.");
+                    LoadData();
                     return;
                 }
 
                 if (selectedApt.Status == "Выполнено")
                 {
                     MessageBox.Show("Нельзя отменить уже выполненную запись.");
+                    LoadData();
                     return;
                 }
 
                 if (!ConfirmationHelper.Confirm("Отменить выбранную запись?", "Подтверждение", Window.GetWindow(this)))
                     return;
 
-                selectedApt.Status = "Отменен";
-                Core.Context.SaveChanges();
-                MessageBox.Show("Запись отменена");
-                LoadData();
+                try
+                {
+                    selectedApt.Status = "Отменен";
+                    Core.Context.SaveChanges();
+                    MessageBox.Show("Запись отменена");
+                    LoadData();
+                }
+                catch (Exception ex)
+                {
+                    Core.Context.Entry(selectedApt).Reload();
+                    MessageBox.Show("Ошибка при отмене записи: " + ex.Message);
+                }
             }
             else
             {
@@ -168,12 +225,30 @@ namespace Anastasia423WPF.Pages
         {
             if (AppointmentsGrid.SelectedItem is Apointment selectedApt)
             {
+                Core.Context.Entry(selectedApt).Reload();
+
+                if (selectedApt.Status == "Выполнено")
+                {
+                    MessageBox.Show("Нельзя удалить уже выполненную запись — она относится к истории оказанных услуг!",
+                        "Удаление запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    LoadData();
+                    return;
+                }
+
                 if (ConfirmationHelper.Confirm("Удалить запись безвозвратно?", "Подтверждение", Window.GetWindow(this)))
                 {
-                    Core.Context.Apointment.Remove(selectedApt);
-                    Core.Context.SaveChanges();
-                    MessageBox.Show("Запись удалена");
-                    LoadData();
+                    try
+                    {
+                        Core.Context.Apointment.Remove(selectedApt);
+                        Core.Context.SaveChanges();
+                        MessageBox.Show("Запись удалена");
+                        LoadData();
+                    }
+                    catch (Exception ex)
+                    {
+                        Core.Context.Entry(selectedApt).State = EntityState.Unchanged;
+                        MessageBox.Show("Ошибка при удалении записи: " + ex.Message);
+                    }
                 }
             }
             else

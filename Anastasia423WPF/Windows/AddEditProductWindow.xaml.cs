@@ -116,6 +116,12 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
+            if (name.Length > 50)
+            {
+                MessageBox.Show("Название товара не должно превышать 50 символов!");
+                return;
+            }
+
             string priceRaw = TxtPrice.Text.Trim().Replace(',', '.');
             if (!decimal.TryParse(priceRaw, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal price) || price <= 0)
             {
@@ -177,6 +183,10 @@ namespace Anastasia423WPF.Windows
                 if (!_isEdit)
                 {
                     Core.Context.Entry(_currentProduct).State = EntityState.Detached;
+                }
+                else
+                {
+                    Core.Context.Entry(_currentProduct).Reload();
                 }
                 MessageBox.Show("Ошибка при сохранении: " + ex.Message);
             }

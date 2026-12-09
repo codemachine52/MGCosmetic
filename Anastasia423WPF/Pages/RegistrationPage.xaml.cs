@@ -45,12 +45,19 @@ namespace Anastasia423WPF.Pages
         private bool ValidateLogin()
         {
             string login = LoginText.Text.Trim();
-            
+
             if (string.IsNullOrWhiteSpace(login))
             {
                 ShowError(LoginError, LoginText, "Логин не может быть пустым");
                 return false;
             }
+
+            if (login.Length > 50)
+            {
+                ShowError(LoginError, LoginText, "Логин не может быть длиннее 50 символов");
+                return false;
+            }
+
             bool hasLetter = false;
             foreach (char c in login)
             {
@@ -59,21 +66,30 @@ namespace Anastasia423WPF.Pages
                     ShowError(LoginError, LoginText, "Логин может содержать только буквы и цифры!");
                     return false;
                 }
-                if(char.IsLetter(c))
+                if (char.IsLetter(c))
                 {
                     hasLetter = true;
                 }
             }
+
             if (!hasLetter)
             {
                 ShowError(LoginError, LoginText, "Логин не может содержать только цифры! Придумайте другой.");
                 return false;
             }
 
-            var existingUser = Core.Context.User.FirstOrDefault(u => u.Login == login);
-            if (existingUser != null)
+            try
             {
-                ShowError(LoginError, LoginText, "Этот логин уже занят");
+                bool exists = Core.Context.User.AsNoTracking().Any(u => u.Login == login);
+                if (exists)
+                {
+                    ShowError(LoginError, LoginText, "Этот логин уже занят");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError(LoginError, LoginText, "Нет связи с БД: " + ex.Message);
                 return false;
             }
 
@@ -114,9 +130,15 @@ namespace Anastasia423WPF.Pages
 
         private bool ValidateFIO()
         {
-            if (string.IsNullOrWhiteSpace(FIOText.Text))
+            string fio = FIOText.Text.Trim();
+            if (string.IsNullOrWhiteSpace(fio))
             {
                 ShowError(FIOError, FIOText, "Укажите ваше ФИО");
+                return false;
+            }
+            if (fio.Length > 255)
+            {
+                ShowError(FIOError, FIOText, "ФИО не должно превышать 255 символов");
                 return false;
             }
             HideError(FIOError, FIOText);

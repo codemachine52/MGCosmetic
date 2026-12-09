@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Anastasia423WPF.Model;
@@ -46,10 +47,21 @@ namespace Anastasia423WPF.Pages
         {
             if ((sender as Button)?.DataContext is Apointment apt)
             {
-                apt.Status = "Выполнено";
-                Core.Context.SaveChanges();
-                MessageBox.Show("Услуга успешно оказана!");
-                RefreshData();
+                if (!ConfirmationHelper.Confirm($"Отметить услугу «{apt.Service?.Name}» как выполненную?", "Подтверждение", Window.GetWindow(this)))
+                    return;
+
+                try
+                {
+                    apt.Status = "Выполнено";
+                    Core.Context.SaveChanges();
+                    MessageBox.Show("Услуга успешно оказана!");
+                    RefreshData();
+                }
+                catch (Exception ex)
+                {
+                    Core.Context.Entry(apt).Reload();
+                    MessageBox.Show("Ошибка при обновлении статуса: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         }
 

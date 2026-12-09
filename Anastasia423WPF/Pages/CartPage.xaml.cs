@@ -69,10 +69,29 @@ namespace Anastasia423WPF.Pages
                 return;
             }
 
-            foreach (var item in ShoppingCart.Items)
+            foreach (var item in ShoppingCart.Items.ToList())
             {
-                Core.Context.Entry(item).Reload();
-                if (item.CountProd > item.Quantity)
+                try
+                {
+                    Core.Context.Entry(item).Reload();
+                }
+                catch
+                {
+                    ShoppingCart.Remove(item);
+                    RefreshCart();
+                    MessageBox.Show($"Товар «{item.Name}» больше недоступен и был удалён из корзины.", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (!item.IsActive)
+                {
+                    ShoppingCart.Remove(item);
+                    RefreshCart();
+                    MessageBox.Show($"Товар «{item.Name}» снят с продажи и был удалён из корзины.", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (item.CountProd <= 0 || item.CountProd > item.Quantity)
                 {
                     MessageBox.Show($"Товара «{item.Name}» недостаточно на складе. В наличии: {item.Quantity} шт.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
@@ -122,7 +141,7 @@ namespace Anastasia423WPF.Pages
                     Core.Context.Entry(newOrder).State = EntityState.Detached;
                     foreach (var item in ShoppingCart.Items)
                     {
-                        Core.Context.Entry(item).Reload();
+                        try { Core.Context.Entry(item).Reload(); } catch { }
                     }
                     MessageBox.Show("Ошибка сохранения: " + ex.Message);
                 }

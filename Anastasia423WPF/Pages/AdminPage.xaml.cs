@@ -37,7 +37,7 @@ namespace Anastasia423WPF.Pages
             {
                 AllRoles = Core.Context.Role.ToList();
                 ProductsGrid.ItemsSource = Core.Context.Product.ToList();
-                SupplyGrid.ItemsSource = Core.Context.SupplyOrder.ToList();
+                SupplyGrid.ItemsSource = Core.Context.SupplyOrder.OrderByDescending(s => s.OrderDate).ToList();
                 ManufacturersGrid.ItemsSource = Core.Context.Manufacturer.ToList();
                 TypesGrid.ItemsSource = Core.Context.Type.ToList();
                 UsersGrid.ItemsSource = Core.Context.User.ToList();
@@ -46,7 +46,7 @@ namespace Anastasia423WPF.Pages
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка при загрузке данных: " + ex.Message);
+                MessageBox.Show("Ошибка при загрузке данных: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -59,17 +59,49 @@ namespace Anastasia423WPF.Pages
             var selectedUser = combo.DataContext as User;
             var newRole = combo.SelectedItem as Role;
 
-            if (selectedUser != null && newRole != null)
+            if (selectedUser == null || newRole == null) return;
+
+            // 1. Запрет лишать прав администратора самого себя
+            if (selectedUser.ID == _currentUser.ID && newRole.ID != 4)
             {
-                if (selectedUser.ID == _currentUser.ID && newRole.ID != 4)
+                MessageBox.Show("Вы не можете лишить прав администратора самого себя!", "Запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.Context.Entry(selectedUser).Reload();
+                LoadData();
+                return;
+            }
+
+            // 2. Запрет менять роль мастера, если у него есть активные записи клиентов
+            var dbRoleId = Core.Context.User
+                .AsNoTracking()
+                .Where(u => u.ID == selectedUser.ID)
+                .Select(u => u.RoleID)
+                .FirstOrDefault();
+
+            if (dbRoleId == 2 && newRole.ID != 2)
+            {
+                bool hasActiveAppointments = Core.Context.Apointment
+                    .AsNoTracking()
+                    .Any(a => a.MasterID == selectedUser.ID && a.Status != "Выполнено" && a.Status != "Отменен");
+
+                if (hasActiveAppointments)
                 {
-                    MessageBox.Show("Вы не можете лишить прав администратора самого себя!");
+                    MessageBox.Show("Нельзя изменить роль мастера, пока у него есть незавершённые записи клиентов!", "Запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.Context.Entry(selectedUser).Reload();
                     LoadData();
                     return;
                 }
+            }
 
+            try
+            {
                 selectedUser.RoleID = newRole.ID;
                 Core.Context.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                Core.Context.Entry(selectedUser).Reload();
+                LoadData();
+                MessageBox.Show("Ошибка при смене роли: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -79,7 +111,7 @@ namespace Anastasia423WPF.Pages
             {
                 if (selectedUser.ID == _currentUser.ID)
                 {
-                    MessageBox.Show("Вы не можете заморозить сами себя!");
+                    MessageBox.Show("Вы не можете заморозить сами себя!", "Запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -119,22 +151,51 @@ namespace Anastasia423WPF.Pages
         {
             if (ProductsGrid.SelectedItem is Product selected)
             {
-                if (ConfirmationHelper.Confirm($"Удалить товар «{selected.Name}»?", "Подтверждение", Window.GetWindow(this)))
+                // Нельзя удалять товар, если он присутствует в заказах клиентов
+                bool usedInOrders = Core.Context.Product_Order
+                    .AsNoTracking()
+                    .Any(po => po.ProductID == selected.ID);
+
+                if (usedInOrders)
                 {
-                    try
-                    {
-                        ShoppingCart.RemoveProductEverywhere(selected.ID);
-                        Core.Context.Product_Order.RemoveRange(Core.Context.Product_Order.Where(p => p.ProductID == selected.ID).ToList());
-                        Core.Context.SupplyOrder_Product.RemoveRange(Core.Context.SupplyOrder_Product.Where(p => p.ProductID == selected.ID).ToList());
-                        Core.Context.Product.Remove(selected);
-                        Core.Context.SaveChanges();
-                        LoadData();
-                    }
-                    catch (Exception ex)
-                    {
-                        Core.Context.Entry(selected).State = EntityState.Unchanged;
-                        MessageBox.Show("Ошибка при удалении товара: " + ex.Message);
-                    }
+                    MessageBox.Show(
+                        $"Нельзя удалить товар «{selected.Name}», так как он уже присутствует в заказах клиентов!",
+                        "Удаление запрещено",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Нельзя удалять товар, если он фигурирует в поставках
+                bool usedInSupplies = Core.Context.SupplyOrder_Product
+                    .AsNoTracking()
+                    .Any(sp => sp.ProductID == selected.ID);
+
+                if (usedInSupplies)
+                {
+                    MessageBox.Show(
+                        $"Нельзя удалить товар «{selected.Name}», так как он фигурирует в заказах поставщикам!",
+                        "Удаление запрещено",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (!ConfirmationHelper.Confirm($"Удалить товар «{selected.Name}»?", "Подтверждение", Window.GetWindow(this)))
+                    return;
+
+                try
+                {
+                    Core.Context.Product.Remove(selected);
+                    Core.Context.SaveChanges();
+                    ShoppingCart.RemoveProductEverywhere(selected.ID);
+                    LoadData();
+                }
+                catch (Exception ex)
+                {
+                    Core.Context.Entry(selected).State = EntityState.Unchanged;
+                    MessageBox.Show("Нельзя удалить товар, так как на него ссылаются записи в базе данных.\n" + ex.Message,
+                        "Ошибка удаления", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
             else
@@ -154,23 +215,61 @@ namespace Anastasia423WPF.Pages
         {
             if (SupplyGrid.SelectedItem is SupplyOrder selected)
             {
+                try
+                {
+                    Core.Context.Entry(selected).Reload();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Ошибка обновления данных поставки: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
                 if (selected.Status == "Получен")
                 {
                     MessageBox.Show("Эта поставка уже принята!");
+                    LoadData();
+                    return;
+                }
+
+                var lines = Core.Context.SupplyOrder_Product
+                    .Include(sp => sp.Product)
+                    .Where(sp => sp.SupplyOrderID == selected.ID)
+                    .ToList();
+
+                if (lines.Count == 0)
+                {
+                    MessageBox.Show("В выбранной поставке нет товаров!");
                     return;
                 }
 
                 if (ConfirmationHelper.Confirm($"Принять поставку №{selected.ID}? Товары будут добавлены на склад.", "Подтверждение", Window.GetWindow(this)))
                 {
-                    foreach (var line in selected.SupplyOrder_Product)
+                    try
                     {
-                        Core.Context.Entry(line.Product).Reload();
-                        line.Product.Quantity += line.Quantity;
-                    }
+                        foreach (var line in lines)
+                        {
+                            if (line.Product != null)
+                            {
+                                Core.Context.Entry(line.Product).Reload();
+                                line.Product.Quantity += line.Quantity;
+                            }
+                        }
 
-                    selected.Status = "Получен";
-                    Core.Context.SaveChanges();
-                    LoadData();
+                        selected.Status = "Получен";
+                        Core.Context.SaveChanges();
+                        LoadData();
+                    }
+                    catch (Exception ex)
+                    {
+                        Core.Context.Entry(selected).Reload();
+                        foreach (var line in lines)
+                        {
+                            if (line.Product != null)
+                                Core.Context.Entry(line.Product).Reload();
+                        }
+                        MessageBox.Show("Ошибка при приёмке поставки: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
                 }
             }
             else
@@ -203,9 +302,20 @@ namespace Anastasia423WPF.Pages
         {
             if (ManufacturersGrid.SelectedItem is Manufacturer selected)
             {
-                if (Core.Context.Product.Any(p => p.ManufacturerID == selected.ID))
+                var linkedProducts = Core.Context.Product
+                    .AsNoTracking()
+                    .Where(p => p.ManufacturerID == selected.ID)
+                    .Select(p => p.Name)
+                    .ToList();
+
+                if (linkedProducts.Count > 0)
                 {
-                    MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!");
+                    MessageBox.Show(
+                        $"Нельзя удалить производителя «{selected.Name}», так как к нему привязаны товары ({linkedProducts.Count} шт.):\n" +
+                        string.Join(", ", linkedProducts.Take(5)) + (linkedProducts.Count > 5 ? "..." : ""),
+                        "Удаление запрещено",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
                     return;
                 }
 
@@ -221,7 +331,8 @@ namespace Anastasia423WPF.Pages
                 catch
                 {
                     Core.Context.Entry(selected).State = EntityState.Unchanged;
-                    MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!");
+                    MessageBox.Show("Нельзя удалить производителя, так как он привязан к товарам!",
+                        "Удаление запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             else
@@ -254,9 +365,20 @@ namespace Anastasia423WPF.Pages
         {
             if (TypesGrid.SelectedItem is Anastasia423WPF.Type selected)
             {
-                if (Core.Context.Product.Any(p => p.TypeID == selected.ID))
+                var linkedProducts = Core.Context.Product
+                    .AsNoTracking()
+                    .Where(p => p.TypeID == selected.ID)
+                    .Select(p => p.Name)
+                    .ToList();
+
+                if (linkedProducts.Count > 0)
                 {
-                    MessageBox.Show("Нельзя удалить тип, так как он используется в товарах!");
+                    MessageBox.Show(
+                        $"Нельзя удалить тип «{selected.Name}», так как он используется в товарах ({linkedProducts.Count} шт.):\n" +
+                        string.Join(", ", linkedProducts.Take(5)) + (linkedProducts.Count > 5 ? "..." : ""),
+                        "Удаление запрещено",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
                     return;
                 }
 
@@ -272,7 +394,8 @@ namespace Anastasia423WPF.Pages
                 catch
                 {
                     Core.Context.Entry(selected).State = EntityState.Unchanged;
-                    MessageBox.Show("Нельзя удалить тип, так как он используется в записях!");
+                    MessageBox.Show("Нельзя удалить тип, так как он используется в товарах!",
+                        "Удаление запрещено", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             else

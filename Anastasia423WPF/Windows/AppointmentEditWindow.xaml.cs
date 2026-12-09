@@ -20,8 +20,8 @@ namespace Anastasia423WPF.Windows
             AptDatePicker.DisplayDateStart = DateTime.Today;
 
             ClientCombo.ItemsSource = Core.Context.User.Where(u => u.RoleID == 1 && u.Status != "Freeze").ToList();
-            MasterCombo.ItemsSource = Core.Context.User.Where(u => u.RoleID == 2 && u.Status != "Freeze").ToList();
             ServiceCombo.ItemsSource = Core.Context.Service.ToList();
+            ServiceCombo.SelectionChanged += ServiceCombo_SelectionChanged;
 
             if (existingApt != null)
             {
@@ -30,8 +30,9 @@ namespace Anastasia423WPF.Windows
 
                 AptDatePicker.SelectedDate = existingApt.AppointmentDate;
                 ClientCombo.SelectedItem = existingApt.User;
-                MasterCombo.SelectedItem = existingApt.User1;
                 ServiceCombo.SelectedItem = existingApt.Service;
+
+                LoadMastersForService(existingApt.Service, existingApt.User1);
 
                 foreach (ComboBoxItem item in PaymentCombo.Items)
                 {
@@ -47,6 +48,35 @@ namespace Anastasia423WPF.Windows
                 Title = "Новая запись";
                 AptDatePicker.SelectedDate = DateTime.Today;
                 PaymentCombo.SelectedIndex = 0;
+                LoadMastersForService(null, null);
+            }
+        }
+
+        private void ServiceCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            LoadMastersForService(ServiceCombo.SelectedItem as Service, MasterCombo.SelectedItem as User);
+        }
+
+        private void LoadMastersForService(Service service, User preferredMaster)
+        {
+            var masters = service != null
+                ? Core.Context.Service_Master
+                    .Where(sm => sm.ServiceID == service.ID && sm.User.RoleID == 2 && sm.User.Status != "Freeze")
+                    .Select(sm => sm.User)
+                    .Distinct()
+                    .ToList()
+                : Core.Context.User.Where(u => u.RoleID == 2 && u.Status != "Freeze").ToList();
+
+            if (masters.Count == 0)
+            {
+                masters = Core.Context.User.Where(u => u.RoleID == 2 && u.Status != "Freeze").ToList();
+            }
+
+            MasterCombo.ItemsSource = masters;
+
+            if (preferredMaster != null)
+            {
+                MasterCombo.SelectedItem = masters.FirstOrDefault(m => m.ID == preferredMaster.ID);
             }
         }
 

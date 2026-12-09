@@ -28,6 +28,14 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
+            DateTime picked = OrderDatePicker.SelectedDate.Value.Date;
+            if (picked < DateTime.Today || picked > DateTime.Today.AddDays(7))
+            {
+                MessageBox.Show("Дата получения заказа должна быть в пределах ближайших 7 дней!", "Неверная дата",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             var paymentItem = PaymentCombo.SelectedItem as ComboBoxItem;
             if (paymentItem == null)
             {
@@ -35,7 +43,7 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
-            SelectedDate = OrderDatePicker.SelectedDate.Value;
+            SelectedDate = picked;
             SelectedPayment = paymentItem.Content.ToString();
             this.DialogResult = true;
         }

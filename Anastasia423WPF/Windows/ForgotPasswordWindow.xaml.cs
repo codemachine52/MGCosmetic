@@ -25,23 +25,33 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
-            var usInDb = Core.Context.User.FirstOrDefault(u => u.Login == login);
-            if (usInDb == null)
+            try
             {
-                HideBox();
-                MessageBox.Show("Пользователя с таким логином нет в базе! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
-            }
+                var usInDb = Core.Context.User.FirstOrDefault(u => u.Login == login);
+                if (usInDb == null)
+                {
+                    HideBox();
+                    MessageBox.Show("Пользователя с таким логином нет в базе! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
 
-            if (string.Equals(phone, usInDb.Phone?.Trim(), StringComparison.Ordinal))
-            {
-                _user = usInDb;
-                VisibleBox();
+                Core.Context.Entry(usInDb).Reload();
+
+                if (string.Equals(phone, usInDb.Phone?.Trim(), StringComparison.Ordinal))
+                {
+                    _user = usInDb;
+                    VisibleBox();
+                }
+                else
+                {
+                    HideBox();
+                    MessageBox.Show("Неверно введен номер телефона! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
-            else
+            catch (Exception ex)
             {
                 HideBox();
-                MessageBox.Show("Неверно введен номер телефона! Попробуйте еще раз.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Ошибка подключения к базе данных: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -100,6 +110,7 @@ namespace Anastasia423WPF.Windows
             }
             catch (Exception ex)
             {
+                Core.Context.Entry(_user).Reload();
                 MessageBox.Show("Ошибка при сохранении пароля: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

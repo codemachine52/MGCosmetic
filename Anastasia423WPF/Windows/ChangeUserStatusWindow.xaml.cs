@@ -46,6 +46,7 @@ namespace Anastasia423WPF.Windows
             }
             catch (Exception ex)
             {
+                Core.Context.Entry(_selectedUser).Reload();
                 MessageBox.Show("Ошибка при сохранении: " + ex.Message);
             }
         }

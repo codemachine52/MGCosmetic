@@ -8,9 +8,6 @@ using System.Windows.Navigation;
 
 namespace Anastasia423WPF.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для AuthPage.xaml
-    /// </summary>
     public partial class AuthPage : Page
     {
         public User user { get; set; }
@@ -35,7 +32,7 @@ namespace Anastasia423WPF.Pages
             {
                 if (!Core.Context.Database.Exists())
                 {
-                    MessageBox.Show($"Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
                 NavigationService.Navigate(new Catalog());
@@ -60,11 +57,12 @@ namespace Anastasia423WPF.Pages
                 MessageBox.Show("Введите логин и пароль!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
+
             try
             {
                 if (!Core.Context.Database.Exists())
                 {
-                    MessageBox.Show($"Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Ошибка загрузки данных из БД!", "Ошибка загрузки данных", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
             }
@@ -80,7 +78,7 @@ namespace Anastasia423WPF.Pages
                 return;
             }
 
-            if (AuthUser(login, PassText.Password))
+            if (AuthUser(login, password))
             {
                 LoginAttemptTracker.Reset(login);
 
@@ -91,8 +89,6 @@ namespace Anastasia423WPF.Pages
                 }
 
                 ShoppingCart.LoadForUser(user.ID);
-
-
 
                 MessageBox.Show("Успешный вход!", "Успешный вход", MessageBoxButton.OK, MessageBoxImage.Information);
                 if (user.RoleID == 2) // Мастер
@@ -114,7 +110,6 @@ namespace Anastasia423WPF.Pages
             }
             else
             {
-                // Третья неверная попытка подряд — сразу показываем капчу
                 if (LoginAttemptTracker.IsCaptchaRequired(login))
                 {
                     PassCaptcha(login);
@@ -122,10 +117,6 @@ namespace Anastasia423WPF.Pages
             }
         }
 
-        /// <summary>
-        /// Показывает окно с примером. Возвращает true, если пример решён верно
-        /// (счётчик неудачных попыток при этом сбрасывается).
-        /// </summary>
         private bool PassCaptcha(string login)
         {
             var captcha = new CaptchaWindow { Owner = Window.GetWindow(this) };
@@ -141,11 +132,12 @@ namespace Anastasia423WPF.Pages
 
         public bool AuthUser(string login, string password)
         {
-            if(string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
             {
                 MessageBox.Show("Ошибка! Заполните все поля!", "Ошибка заполнения полей", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
+
             var usInDB = Core.Context.User.FirstOrDefault(u => u.Login == login);
             if (usInDB == null)
             {
@@ -153,13 +145,15 @@ namespace Anastasia423WPF.Pages
                 return false;
             }
 
+            // Обновляем данные пользователя из БД (актуальный статус, роль и пароль)
+            Core.Context.Entry(usInDB).Reload();
+
             if (PasswordHelper.VerifyPassword(password, usInDB.Password))
             {
                 user = usInDB;
                 return true;
             }
 
-            // Неверный пароль — запоминаем попытку (после 3-й понадобится капча)
             LoginAttemptTracker.RegisterFailure(login);
             MessageBox.Show("Введён неверный пароль! Проверьте правильность введенных данных", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;

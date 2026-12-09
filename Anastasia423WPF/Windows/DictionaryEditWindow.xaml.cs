@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Data.Entity;
+using System.Linq;
 using System.Windows;
 
 namespace Anastasia423WPF.Windows
@@ -39,12 +40,41 @@ namespace Anastasia423WPF.Windows
                 return;
             }
 
+            if (name.Length > 50)
+            {
+                MessageBox.Show("Название не должно превышать 50 символов!");
+                return;
+            }
+
             bool isNew = false;
 
             if (_currentItem is Manufacturer m)
             {
+                string country = CountryBox.Text.Trim();
+                if (string.IsNullOrWhiteSpace(country))
+                {
+                    MessageBox.Show("Введите страну производителя!");
+                    return;
+                }
+
+                if (country.Length > 50)
+                {
+                    MessageBox.Show("Название страны не должно превышать 50 символов!");
+                    return;
+                }
+
+                bool duplicate = Core.Context.Manufacturer
+                    .AsNoTracking()
+                    .Any(x => x.ID != m.ID && x.Name.ToLower() == name.ToLower());
+
+                if (duplicate)
+                {
+                    MessageBox.Show("Производитель с таким названием уже существует!");
+                    return;
+                }
+
                 m.Name = name;
-                m.Country = CountryBox.Text.Trim();
+                m.Country = country;
                 if (m.ID == 0)
                 {
                     isNew = true;
@@ -53,6 +83,16 @@ namespace Anastasia423WPF.Windows
             }
             else if (_currentItem is Anastasia423WPF.Type t)
             {
+                bool duplicate = Core.Context.Type
+                    .AsNoTracking()
+                    .Any(x => x.ID != t.ID && x.Name.ToLower() == name.ToLower());
+
+                if (duplicate)
+                {
+                    MessageBox.Show("Тип товара с таким названием уже существует!");
+                    return;
+                }
+
                 t.Name = name;
                 if (t.ID == 0)
                 {
@@ -71,6 +111,10 @@ namespace Anastasia423WPF.Windows
                 if (isNew)
                 {
                     Core.Context.Entry(_currentItem).State = EntityState.Detached;
+                }
+                else
+                {
+                    Core.Context.Entry(_currentItem).Reload();
                 }
                 MessageBox.Show("Ошибка при сохранении: " + ex.Message);
             }
